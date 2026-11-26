@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "php-development": {
+      "source": "PracticalSwan/agent-skills",
+      "commit": "1d800c81c5af4eec2e8ed4a2bfb8adda4e76ceac",
+      "sourceType": "github",
+      "skillPath": "php-development/SKILL.md",
+      "computedHash": "de7c8d3064ecb33edbe85c817696443717390dc886141250140819e73d16f666"
+    }
+  }
+}
