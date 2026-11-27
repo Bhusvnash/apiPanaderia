@@ -5,6 +5,11 @@
 .env
 .env.backup
 .env.local
+.env.testing
+
+# Testing cache
+/.phpunit.cache/
+.phpunit.result.cache
 
 # Application logs
 /storage/logs/*

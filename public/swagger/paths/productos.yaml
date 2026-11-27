@@ -1,1 +1,361 @@
-{}
+/productos:
+  get:
+    summary: Listar productos
+    operationId: listarProductos
+    tags: [Productos]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado, panadero."
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/pagina'
+      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - name: categoria
+        in: query
+        schema:
+          type: string
+          maxLength: 40
+        description: Filtrar por categoría exacta.
+      - name: modalidad
+        in: query
+        schema:
+          type: string
+          enum: [mesa, llevar, ambas]
+        description: Filtrar por modalidad.
+      - name: q
+        in: query
+        schema:
+          type: string
+        description: Texto a buscar en el nombre del producto.
+      - name: activo
+        in: query
+        schema:
+          type: integer
+          enum: [0, 1]
+        description: "Por defecto solo activos (1). Pasar 0 para listar inactivos."
+      - name: mesa
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 5
+        description: "0 → llevar y ambas; 1-5 → mesa y ambas."
+    responses:
+      '200':
+        description: Lista paginada de productos.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/ProductosPaginado'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+  post:
+    summary: Crear producto
+    operationId: crearProducto
+    tags: [Productos]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, panadero."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProductoCrear'
+          example:
+            nombre: Croissant de almendras
+            categoria: Panadería
+            precio: "3500.00"
+            unidad: und
+            modalidad: ambas
+            tipo_control: stock
+            es_preparado: true
+            umbral_alerta: 10
+    responses:
+      '201':
+        description: Producto creado exitosamente.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Producto'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '409':
+        description: Nombre de producto duplicado.
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: PRODUCTO_DUPLICADO
+                mensaje: Ya existe un producto con ese nombre.
+                detalles: {}
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+/productos/{id}:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: Identificador del producto.
+
+  get:
+    summary: Consultar un producto
+    operationId: obtenerProducto
+    tags: [Productos]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado, panadero."
+    responses:
+      '200':
+        description: Datos del producto.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Producto'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+
+  put:
+    summary: Actualizar producto
+    operationId: actualizarProducto
+    tags: [Productos]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, panadero."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProductoActualizar'
+          example:
+            precio: "3800.00"
+            umbral_alerta: 12
+    responses:
+      '200':
+        description: Producto actualizado.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Producto'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+      '409':
+        description: Nombre de producto duplicado.
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+/productos/{id}/disponible:
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: Identificador del producto.
+
+  patch:
+    summary: "Marcar producto disponible o agotado (H1)"
+    operationId: patchDisponibleProducto
+    tags: [Productos]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado, panadero. Solo para productos con tipo_control = estado."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [disponible]
+            properties:
+              disponible:
+                type: boolean
+          example:
+            disponible: false
+    responses:
+      '200':
+        description: Disponibilidad actualizada.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Producto'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+components:
+  schemas:
+    Producto:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nombre:
+          type: string
+          example: Croissant de mantequilla
+        categoria:
+          type: string
+          example: Panadería
+        precio:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        unidad:
+          type: string
+          enum: [und, kg, lb]
+        modalidad:
+          type: string
+          enum: [mesa, llevar, ambas]
+        tipo_control:
+          type: string
+          enum: [stock, estado]
+        stock:
+          type: integer
+          minimum: 0
+          example: 0
+        disponible:
+          type: boolean
+          example: true
+        es_preparado:
+          type: boolean
+          example: false
+        umbral_alerta:
+          type: integer
+          nullable: true
+          example: null
+        activo:
+          type: boolean
+          example: true
+        producto_base_id:
+          type: integer
+          nullable: true
+          example: null
+          description: "Id del producto base si este es una variante (un solo nivel, RN-21)."
+
+    ProductoCrear:
+      type: object
+      required: [nombre, categoria, precio, unidad, modalidad, tipo_control]
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+        categoria:
+          type: string
+          maxLength: 40
+        precio:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        unidad:
+          type: string
+          enum: [und, kg, lb]
+        modalidad:
+          type: string
+          enum: [mesa, llevar, ambas]
+        tipo_control:
+          type: string
+          enum: [stock, estado]
+        producto_base_id:
+          type: integer
+          nullable: true
+          minimum: 1
+        es_preparado:
+          type: boolean
+          description: "Solo con tipo_control = stock."
+        umbral_alerta:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: "Solo con tipo_control = stock."
+        disponible:
+          type: boolean
+
+    ProductoActualizar:
+      type: object
+      description: "Campos editables. stock, es_preparado, unidad y tipo_control son inmutables."
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+        categoria:
+          type: string
+          maxLength: 40
+        precio:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        modalidad:
+          type: string
+          enum: [mesa, llevar, ambas]
+        umbral_alerta:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: "Solo si el producto tiene tipo_control = stock."
+        activo:
+          type: boolean
+        producto_base_id:
+          type: integer
+          nullable: true
+          minimum: 1
+
+    ProductosPaginado:
+      allOf:
+        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Producto'

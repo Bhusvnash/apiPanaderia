@@ -1,1 +1,314 @@
-{}
+/cajas/actual:
+  get:
+    summary: Consultar la caja abierta actual
+    operationId: obtenerCajaActual
+    tags: [Cajas]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado. El panadero recibe 403."
+    responses:
+      '200':
+        description: Datos de la caja abierta.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Caja'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '404':
+        description: No hay ninguna caja abierta.
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: CAJA_NO_ABIERTA
+                mensaje: No hay una caja abierta actualmente.
+                detalles: {}
+
+/cajas/abrir:
+  post:
+    summary: Abrir una caja
+    operationId: abrirCaja
+    tags: [Cajas]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado. Abre la caja en transacción con bloqueo y reinicia preparados según RN-10."
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CajaAbrir'
+          example:
+            base_inicial: 200000
+            reiniciar_preparados: true
+    responses:
+      '201':
+        description: Caja abierta y detalle de productos preparados reiniciados.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/CajaAperturaRespuesta'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '409':
+        description: Ya existe una caja abierta.
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: CAJA_YA_ABIERTA
+                mensaje: Ya existe una caja abierta.
+                detalles: {}
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+/cajas/cerrar:
+  post:
+    summary: Cerrar una caja y realizar arqueo
+    operationId: cerrarCaja
+    tags: [Cajas]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado. Cierra la caja abierta, valida ventas pendientes y calcula el arqueo (RN-11)."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CajaCerrar'
+          example:
+            efectivo_contado: 235000
+    responses:
+      '200':
+        description: Caja cerrada con arqueo y resumen de ventas.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/CajaCierreRespuesta'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '404':
+        description: No hay ninguna caja abierta para cerrar.
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: CAJA_NO_ABIERTA
+                mensaje: No hay una caja abierta actualmente.
+                detalles: {}
+      '409':
+        description: No se puede cerrar con ventas pendientes.
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: VENTAS_PENDIENTES
+                mensaje: No se puede cerrar la caja con ventas pendientes.
+                detalles:
+                  pendientes:
+                    - id: 3
+                      mesa: 2
+                      total: "15000.00"
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+/cajas:
+  get:
+    summary: Listar cajas
+    operationId: listarCajas
+    tags: [Cajas]
+    security:
+      - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado. Ordenadas de la más reciente a la más antigua."
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/pagina'
+      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - name: estado
+        in: query
+        schema:
+          type: string
+          enum: [abierta, cerrada]
+        description: Filtrar por estado de la caja.
+      - name: desde
+        in: query
+        schema:
+          type: string
+          format: date
+          example: "2026-11-01"
+        description: Fecha inicial de apertura (AAAA-MM-DD, hora local Colombia).
+      - name: hasta
+        in: query
+        schema:
+          type: string
+          format: date
+          example: "2026-11-30"
+        description: Fecha final de apertura (AAAA-MM-DD, hora local Colombia).
+    responses:
+      '200':
+        description: Lista paginada de cajas.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/CajasPaginado'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
+
+components:
+  schemas:
+    CajaAbrir:
+      type: object
+      additionalProperties: false
+      properties:
+        base_inicial:
+          oneOf:
+            - type: number
+            - type: string
+          example: 200000
+        reiniciar_preparados:
+          type: boolean
+
+    CajaCerrar:
+      type: object
+      required: [efectivo_contado]
+      additionalProperties: false
+      properties:
+        efectivo_contado:
+          oneOf:
+            - type: number
+            - type: string
+          example: 235000
+
+    PreparadoReiniciado:
+      type: object
+      properties:
+        producto_id:
+          type: integer
+        nombre:
+          type: string
+        cantidad_descartada:
+          type: integer
+
+    Caja:
+      type: object
+      properties:
+        id:
+          type: integer
+        estado:
+          type: string
+          enum: [abierta, cerrada]
+        base_inicial:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        usuario_apertura_id:
+          type: integer
+        usuario_apertura_nombre:
+          type: string
+        abierta_en:
+          type: string
+          example: "2026-11-25 06:00:00"
+        usuario_cierre_id:
+          type: integer
+          nullable: true
+        usuario_cierre_nombre:
+          type: string
+          nullable: true
+        cerrada_en:
+          type: string
+          nullable: true
+        efectivo_esperado:
+          type: string
+          nullable: true
+          example: "235000.00"
+        efectivo_contado:
+          type: string
+          nullable: true
+          example: "235000.00"
+        diferencia:
+          type: string
+          nullable: true
+          example: "0.00"
+
+    CajaAperturaRespuesta:
+      allOf:
+        - $ref: '#/components/schemas/Caja'
+        - type: object
+          properties:
+            preparados_reiniciados:
+              type: array
+              items:
+                $ref: '#/components/schemas/PreparadoReiniciado'
+
+    CajasPaginado:
+      allOf:
+        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Caja'
+
+    CajaCierreRespuesta:
+      allOf:
+        - $ref: '#/components/schemas/Caja'
+        - type: object
+          properties:
+            por_metodo:
+              type: array
+              items:
+                type: object
+                properties:
+                  metodo:
+                    type: string
+                  total:
+                    $ref: '../openapi.yaml#/components/schemas/Dinero'
+            ventas_pagadas:
+              type: integer
+            ventas_anuladas:
+              type: integer
