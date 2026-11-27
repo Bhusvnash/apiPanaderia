@@ -1,0 +1,68 @@
+openapi: 3.0.3
+info:
+  title: apiPanaderia
+  version: 1.0.0
+  description: API REST para panadería, cafetería y pastelería (Proyecto ADSO · SENA).
+  license:
+    name: Uso académico SENA
+
+servers:
+  - url: /
+    description: Servidor actual
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+    description: Autenticación y consulta de sesión
+  - name: Usuarios
+    description: Administración de usuarios
+  - name: Productos
+    description: Catálogo de productos y variantes
+  - name: Stock
+    description: Movimientos e ingresos de inventario
+  - name: Cajas
+    description: Apertura, cierre y arqueo de caja
+  - name: Ventas
+    description: Ventas y pagos
+  - name: Encargos
+    description: Pedidos por encargo
+  - name: Reportes
+    description: Reportes administrativos
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    pagina:
+      $ref: './paths/comunes.yaml#/components/parameters/pagina'
+    por_pagina:
+      $ref: './paths/comunes.yaml#/components/parameters/por_pagina'
+  schemas:
+    Dinero:
+      $ref: './paths/comunes.yaml#/components/schemas/Dinero'
+    Cantidad:
+      $ref: './paths/comunes.yaml#/components/schemas/Cantidad'
+    Error:
+      $ref: './paths/comunes.yaml#/components/schemas/Error'
+    Paginado:
+      $ref: './paths/comunes.yaml#/components/schemas/Paginado'
+  responses:
+    NoAutenticado:
+      $ref: './paths/comunes.yaml#/components/responses/NoAutenticado'
+    SinPermiso:
+      $ref: './paths/comunes.yaml#/components/responses/SinPermiso'
+    NoEncontrado:
+      $ref: './paths/comunes.yaml#/components/responses/NoEncontrado'
+    Validacion:
+      $ref: './paths/comunes.yaml#/components/responses/Validacion'
+
+paths:
+  /auth/login:
+    $ref: './paths/auth.yaml#/~1auth~1login'
+  /auth/me:
+    $ref: './paths/auth.yaml#/~1auth~1me'

@@ -1,0 +1,250 @@
+/usuarios:
+  get:
+    tags:
+      - Usuarios
+    summary: Listar usuarios
+    description: "Lista paginada de usuarios. Filtros opcionales rol y activo. Roles permitidos: administrador."
+    security:
+      - bearerAuth: []
+    parameters:
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
+      - name: rol
+        in: query
+        required: false
+        description: Filtra por rol. Fuera del conjunto permitido responde 422.
+        schema:
+          type: string
+          enum: [administrador, empleado, panadero]
+      - name: activo
+        in: query
+        required: false
+        description: Filtra por estado. Acepta 1 (activo) o 0 (inactivo).
+        schema:
+          type: string
+          enum: ['0', '1']
+    responses:
+      '200':
+        description: Listado paginado sin password_hash
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  allOf:
+                    - $ref: './comunes.yaml#/components/schemas/Paginado'
+                    - type: object
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Usuario'
+            example:
+              ok: true
+              data:
+                items:
+                  - id: 1
+                    nombre_usuario: admin
+                    rol: administrador
+                    activo: true
+                pagina: 1
+                por_pagina: 20
+                total: 3
+      '401':
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
+      '422':
+        description: Filtro rol o activo fuera del conjunto permitido
+        content:
+          application/json:
+            schema:
+              $ref: './comunes.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: VALIDACION
+                mensaje: Datos de entrada inválidos.
+                detalles:
+                  rol: 'Valor inválido. Permitidos: administrador, empleado, panadero.'
+
+  post:
+    tags:
+      - Usuarios
+    summary: Crear usuario
+    description: "Alta de usuario. nombre_usuario de 3 a 50 caracteres, sin espacios y único. Contraseña de al menos 8 caracteres, guardada con password_hash (bcrypt). Roles permitidos: administrador."
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [nombre_usuario, password, rol]
+            additionalProperties: false
+            properties:
+              nombre_usuario:
+                type: string
+                minLength: 3
+                maxLength: 50
+                example: cajero_turno
+              password:
+                type: string
+                format: password
+                minLength: 8
+                example: ClaveSegura1
+              rol:
+                type: string
+                enum: [administrador, empleado, panadero]
+                example: empleado
+    responses:
+      '201':
+        description: Usuario creado, sin hash
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Usuario'
+            example:
+              ok: true
+              data:
+                id: 4
+                nombre_usuario: cajero_turno
+                rol: empleado
+                activo: true
+      '401':
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
+      '409':
+        description: El nombre de usuario ya existe
+        content:
+          application/json:
+            schema:
+              $ref: './comunes.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: USUARIO_DUPLICADO
+                mensaje: El nombre de usuario ya existe.
+                detalles: {}
+      '422':
+        $ref: './comunes.yaml#/components/responses/Validacion'
+
+/usuarios/{id}:
+  put:
+    tags:
+      - Usuarios
+    summary: Actualizar usuario
+    description: "Cambia rol, activo o contraseña. nombre_usuario no es editable (si llega, 422). No se borra: activo pasa a false. El último administrador activo no se desactiva ni cambia de rol (409). Roles permitidos: administrador."
+    security:
+      - bearerAuth: []
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              rol:
+                type: string
+                enum: [administrador, empleado, panadero]
+              activo:
+                type: boolean
+              password:
+                type: string
+                format: password
+                minLength: 8
+          example:
+            activo: false
+    responses:
+      '200':
+        description: Usuario actualizado, sin hash
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: '#/components/schemas/Usuario'
+      '401':
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
+      '403':
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
+      '404':
+        description: No existe un usuario con ese id
+        content:
+          application/json:
+            schema:
+              $ref: './comunes.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: NO_ENCONTRADO
+                mensaje: El usuario no existe.
+                detalles: {}
+      '409':
+        description: Quedaría ningún administrador activo
+        content:
+          application/json:
+            schema:
+              $ref: './comunes.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: ULTIMO_ADMINISTRADOR
+                mensaje: Debe quedar al menos un administrador activo.
+                detalles: {}
+      '422':
+        description: Entrada inválida, o nombre_usuario presente
+        content:
+          application/json:
+            schema:
+              $ref: './comunes.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: VALIDACION
+                mensaje: Datos de entrada inválidos.
+                detalles:
+                  nombre_usuario: Campo no permitido.
+
+components:
+  schemas:
+    Usuario:
+      type: object
+      required: [id, nombre_usuario, rol, activo]
+      properties:
+        id:
+          type: integer
+          example: 1
+        nombre_usuario:
+          type: string
+          example: admin
+        rol:
+          type: string
+          enum: [administrador, empleado, panadero]
+        activo:
+          type: boolean
+          example: true

@@ -1,0 +1,129 @@
+components:
+  parameters:
+    pagina:
+      name: pagina
+      in: query
+      required: false
+      description: Número de página (por defecto 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    por_pagina:
+      name: por_pagina
+      in: query
+      required: false
+      description: Elementos por página (por defecto 20, máximo 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+    Dinero:
+      type: string
+      pattern: '^-?\d+(\.\d{1,2})?$'
+      example: '45000.00'
+      description: Importe monetario en formato decimal string (sin float).
+    Cantidad:
+      type: string
+      pattern: '^\d+(\.\d{1,3})?$'
+      example: '1.500'
+      description: Cantidad en formato decimal string (hasta 3 decimales para kg/lb, entera para und).
+    Error:
+      type: object
+      required:
+        - ok
+        - error
+      properties:
+        ok:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required:
+            - codigo
+            - mensaje
+            - detalles
+          properties:
+            codigo:
+              type: string
+              example: VALIDACION
+            mensaje:
+              type: string
+              example: Datos de entrada inválidos.
+            detalles:
+              type: object
+              additionalProperties: true
+    Paginado:
+      type: object
+      required:
+        - items
+        - pagina
+        - por_pagina
+        - total
+      properties:
+        items:
+          type: array
+          items: {}
+        pagina:
+          type: integer
+          example: 1
+        por_pagina:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 134
+
+  responses:
+    NoAutenticado:
+      description: Token ausente, inválido, vencido o usuario inactivo.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            ok: false
+            error:
+              codigo: TOKEN_INVALIDO
+              mensaje: Token de autenticación requerido.
+              detalles: {}
+    SinPermiso:
+      description: El rol del usuario no tiene permiso para esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            ok: false
+            error:
+              codigo: SIN_PERMISO
+              mensaje: No tiene permiso para realizar esta acción.
+              detalles: {}
+    NoEncontrado:
+      description: Recurso o ruta no encontrada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            ok: false
+            error:
+              codigo: NO_ENCONTRADO
+              mensaje: El recurso solicitado no existe.
+              detalles: {}
+    Validacion:
+      description: Error de validación de entrada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            ok: false
+            error:
+              codigo: VALIDACION
+              mensaje: Datos de entrada inválidos.
+              detalles:
+                nombre: Este campo es obligatorio.

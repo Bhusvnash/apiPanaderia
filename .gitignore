@@ -1,1 +1,15 @@
-    
+# Composer dependencies
+/vendor/
+
+# Environment files
+.env
+.env.backup
+.env.local
+
+# Application logs
+/storage/logs/*
+!/storage/logs/.gitkeep
+
+# Composer binary and setup artifacts
+composer.phar
+composer-setup.php
