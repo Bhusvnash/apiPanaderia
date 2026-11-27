@@ -66,3 +66,56 @@ paths:
     $ref: './paths/auth.yaml#/~1auth~1login'
   /auth/me:
     $ref: './paths/auth.yaml#/~1auth~1me'
+
+  /usuarios:
+    $ref: './paths/usuarios.yaml#/~1usuarios'
+  /usuarios/{id}:
+    $ref: './paths/usuarios.yaml#/~1usuarios~1{id}'
+
+  /productos:
+    $ref: './paths/productos.yaml#/~1productos'
+  /productos/{id}:
+    $ref: './paths/productos.yaml#/~1productos~1{id}'
+  /productos/{id}/disponible:
+    $ref: './paths/productos.yaml#/~1productos~1{id}~1disponible'
+
+  /stock/ingresos:
+    $ref: './paths/stock.yaml#/~1stock~1ingresos'
+  /stock/ajustes:
+    $ref: './paths/stock.yaml#/~1stock~1ajustes'
+  /stock/movimientos:
+    $ref: './paths/stock.yaml#/~1stock~1movimientos'
+
+  /cajas/actual:
+    $ref: './paths/cajas.yaml#/~1cajas~1actual'
+  /cajas/abrir:
+    $ref: './paths/cajas.yaml#/~1cajas~1abrir'
+  /cajas/cerrar:
+    $ref: './paths/cajas.yaml#/~1cajas~1cerrar'
+  /cajas:
+    $ref: './paths/cajas.yaml#/~1cajas'
+
+  /ventas:
+    $ref: './paths/ventas.yaml#/~1ventas'
+  /ventas/{id}:
+    $ref: './paths/ventas.yaml#/~1ventas~1{id}'
+  /ventas/{id}/pagos:
+    $ref: './paths/ventas.yaml#/~1ventas~1{id}~1pagos'
+  /ventas/{id}/anular:
+    $ref: './paths/ventas.yaml#/~1ventas~1{id}~1anular'
+
+  /encargos:
+    $ref: './paths/encargos.yaml#/~1encargos'
+  /encargos/{id}:
+    $ref: './paths/encargos.yaml#/~1encargos~1{id}'
+  /encargos/{id}/estado:
+    $ref: './paths/encargos.yaml#/~1encargos~1{id}~1estado'
+  /encargos/{id}/reclamar:
+    $ref: './paths/encargos.yaml#/~1encargos~1{id}~1reclamar'
+
+  /reportes/ventas:
+    $ref: './paths/reportes.yaml#/~1reportes~1ventas'
+  /reportes/producto-mas-vendido:
+    $ref: './paths/reportes.yaml#/~1reportes~1producto-mas-vendido'
+  /reportes/stock-bajo:
+    $ref: './paths/reportes.yaml#/~1reportes~1stock-bajo'

@@ -1,34 +1,58 @@
 /encargos:
   post:
     summary: Registrar pedido de encargo (RF-06.1)
+    operationId: registrarEncargo
     tags: [Encargos]
     security:
       - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado. Registra un pedido por encargo con entrega futura; el abono es informativo y no entra a caja."
     requestBody:
       required: true
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/EncargoCrear'
+          example:
+            nombre_cliente: María López
+            telefono: "3001234567"
+            producto_id: 6
+            nota: "Torta de chocolate sin nueces"
+            entrega_en: "2026-12-25 10:00:00"
+            precio_total: "80000.00"
+            abono: "30000.00"
     responses:
       '201':
-        description: Encargo registrado
+        description: Encargo registrado.
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/EncargoRespuesta'
       '401':
-        description: Sin autenticación
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
       '403':
-        description: Sin permiso
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
       '422':
-        description: Validación fallida (ABONO_INVALIDO, PRODUCTO_INACTIVO, VALIDACION)
+        description: "Validación fallida (VALIDACION, ABONO_INVALIDO, PRODUCTO_INACTIVO)."
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: ABONO_INVALIDO
+                mensaje: El abono no puede ser mayor que el precio total.
+                detalles: {}
 
   get:
     summary: Listar encargos paginados (RF-06.2)
+    operationId: listarEncargos
     tags: [Encargos]
     security:
       - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado, panadero. Ordenados por entrega_en ascendente."
     parameters:
       - in: query
         name: estado
@@ -45,115 +69,161 @@
         schema:
           type: string
           format: date
-      - in: query
-        name: pagina
-        schema:
-          type: integer
-          default: 1
-      - in: query
-        name: por_pagina
-        schema:
-          type: integer
-          default: 20
+      - $ref: '../openapi.yaml#/components/parameters/pagina'
+      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
     responses:
       '200':
-        description: Lista paginada de encargos
+        description: Lista paginada de encargos.
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/EncargoPaginado'
       '401':
-        description: Sin autenticación
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Validacion'
 
 /encargos/{id}:
   get:
     summary: Obtener encargo por id (RF-06.3)
+    operationId: obtenerEncargo
     tags: [Encargos]
     security:
       - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado, panadero."
     parameters:
       - in: path
         name: id
         required: true
         schema:
           type: integer
+          minimum: 1
     responses:
       '200':
-        description: Encargo encontrado
+        description: Encargo encontrado.
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/EncargoRespuesta'
       '401':
-        description: Sin autenticación
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
       '404':
-        description: Encargo no encontrado (NO_ENCONTRADO)
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
 
 /encargos/{id}/estado:
   patch:
     summary: Cambiar estado del encargo (RF-06.4 · RN-27)
+    operationId: cambiarEstadoEncargo
     tags: [Encargos]
     security:
       - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado (cancelar), panadero (solo marcar 'listo')."
     parameters:
       - in: path
         name: id
         required: true
         schema:
           type: integer
+          minimum: 1
     requestBody:
       required: true
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/EncargoEstadoCambiar'
+          example:
+            estado: listo
     responses:
       '200':
-        description: Estado actualizado
+        description: Estado actualizado.
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/EncargoRespuesta'
       '401':
-        description: Sin autenticación
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
       '403':
-        description: Rol sin permiso para esta transición (SIN_PERMISO)
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
       '404':
-        description: Encargo no encontrado (NO_ENCONTRADO)
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
       '409':
-        description: Transición no permitida (TRANSICION_INVALIDA)
+        description: "Transición de estado no permitida (TRANSICION_INVALIDA)."
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: TRANSICION_INVALIDA
+                mensaje: No se puede realizar la transición de estado solicitada.
+                detalles: {}
       '422':
-        description: Estado inválido (VALIDACION)
+        $ref: '../openapi.yaml#/components/responses/Validacion'
 
 /encargos/{id}/reclamar:
   post:
     summary: Reclamar encargo — crea venta del saldo (RF-06.5 · RN-29, 30)
+    operationId: reclamarEncargo
     tags: [Encargos]
     security:
       - bearerAuth: []
+    description: "Roles permitidos: administrador, empleado. Crea la venta por el saldo pendiente (precio_total - abono)."
     parameters:
       - in: path
         name: id
         required: true
         schema:
           type: integer
+          minimum: 1
     requestBody:
       required: false
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/EncargoReclamar'
+          example:
+            pagos:
+              - metodo: efectivo
+                monto: "50000.00"
+                recibido: "50000.00"
     responses:
       '201':
-        description: Encargo reclamado y venta creada
+        description: Encargo reclamado y venta creada.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+                data:
+                  $ref: './ventas.yaml#/components/schemas/Venta'
       '401':
-        description: Sin autenticación
+        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
       '403':
-        description: Sin permiso
+        $ref: '../openapi.yaml#/components/responses/SinPermiso'
       '404':
-        description: Encargo no encontrado (NO_ENCONTRADO)
+        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
       '409':
-        description: Transición inválida o caja cerrada (TRANSICION_INVALIDA, CAJA_CERRADA)
+        description: "Transición inválida (TRANSICION_INVALIDA) o caja cerrada (CAJA_CERRADA)."
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
+            example:
+              ok: false
+              error:
+                codigo: CAJA_CERRADA
+                mensaje: No hay una caja abierta.
+                detalles: {}
+      '422':
+        description: "Pago inválido o incompleto (PAGO_INCOMPLETO, PAGO_INVALIDO, PAGOS_NO_PERMITIDOS, VALIDACION)."
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/Error'
 
 components:
   schemas:
@@ -176,7 +246,7 @@ components:
           nullable: true
         entrega_en:
           type: string
-          format: date-time
+          description: Fecha y hora de entrega (AAAA-MM-DD HH:MM:SS).
           example: '2026-12-25 10:00:00'
         precio_total:
           type: string

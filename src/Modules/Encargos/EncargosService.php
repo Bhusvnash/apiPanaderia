@@ -33,6 +33,16 @@ final class EncargosService
             throw new \RuntimeException('liberarPorAnulacion debe ejecutarse dentro de una transacción.');
         }
 
+        $fila = $this->repo()->buscarPorId($encargoId);
+        if ($fila === null) {
+            throw new \RuntimeException("Encargo {$encargoId} no encontrado.");
+        }
+
+        $estadoActual = (string) $fila['estado'];
+        if ($estadoActual !== 'reclamado') {
+            throw new \RuntimeException("No se puede liberar un encargo en estado '{$estadoActual}'. Solo se pueden liberar encargos reclamados.");
+        }
+
         $this->repo()->actualizarEstado($encargoId, 'listo');
     }
 

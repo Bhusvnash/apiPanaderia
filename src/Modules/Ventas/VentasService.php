@@ -13,6 +13,7 @@ use App\Core\Request;
 use App\Core\Validador;
 use App\Modules\Cajas\CajasService;
 use App\Modules\Productos\ProductosService;
+use App\Modules\Encargos\EncargosService;
 use App\Modules\Stock\StockService;
 
 final class VentasService
@@ -830,18 +831,13 @@ final class VentasService
         return Contenedor::get(CajasService::class);
     }
 
-    /**
-     * Llama a EncargosService::liberarPorAnulacion si el módulo está registrado en el contenedor.
-     * Permite que T5.1 funcione sin T5.3 (y que los tests inyecten un doble).
-     */
-    private function liberarEncargo(int $encargoId): void
-    {
-        $clase = 'App\\Modules\\Encargos\\EncargosService';
-        if (!Contenedor::tiene($clase)) {
-            return;
-        }
-        /** @var object $encargos */
-        $encargos = Contenedor::get($clase);
-        $encargos->liberarPorAnulacion($encargoId);
-    }
+/**
+ * Llama a EncargosService::liberarPorAnulacion (RN-37).
+ * Se ejecuta directo sin verificación de registro (T5.3).
+ */
+private function liberarEncargo(int $encargoId): void
+{
+    $encargos = Contenedor::get(EncargosService::class);
+    $encargos->liberarPorAnulacion($encargoId);
+}
 }

@@ -70,8 +70,8 @@ final class ReportesService
                 'producto_base_id' => (int) $fila['producto_base_id'],
                 'nombre' => (string) $fila['nombre'],
                 'unidades' => $unidad === 'und'
-                    ? (string) (int) round((float) $fila['unidades'])
-                    : number_format((float) $fila['unidades'], 3, '.', ''),
+                ? (string) (int) $fila['unidades']
+                : Dinero::cantidad((string) $fila['unidades'], 3),
                 'valor' => Dinero::normalizar((string) $fila['valor']),
             ], $filas);
         }
