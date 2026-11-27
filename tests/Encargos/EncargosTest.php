@@ -6,6 +6,7 @@ namespace Tests\Encargos;
 
 use App\Core\Db;
 use Tests\Soporte\Api;
+use Tests\Soporte\Concurrencia;
 use Tests\Soporte\Fixtures;
 use Tests\Soporte\TestCase;
 
@@ -462,51 +463,19 @@ final class EncargosTest extends TestCase
     public function test_dos_reclamos_simultaneos_uno_201_y_otro_409(): void
     {
         Fixtures::abrirCaja();
-        $encargo = $this->crearEncargo(['precio_total' => 50000, 'abono' => 0]);
-        $id      = $encargo['id'];
+        $id = $this->crearEncargo(['precio_total' => 50000, 'abono' => 0])['id'];
 
-        $pagos = [['metodo' => 'efectivo', 'monto' => 50000, 'recibido' => 50000]];
-
-        // Simular concurrencia mediante dos procesos PHP paralelos.
-        $scriptTemplate = <<<'PHP'
-<?php
-require __DIR__ . '/vendor/autoload.php';
-$boot = require __DIR__ . '/bootstrap/app.php';
-$_ENV['APP_ENV'] = 'testing';
-App\Core\Env::cargar(__DIR__ . '/.env.testing');
-
-$res = Tests\Soporte\Api::llamar('POST', '/encargos/{{ID}}/reclamar',
+        $script = str_replace('__ID__', (string) $id, <<<'PHP'
+$res = \Tests\Soporte\Api::llamar('POST', '/encargos/__ID__/reclamar',
     ['pagos' => [['metodo' => 'efectivo', 'monto' => 50000, 'recibido' => 50000]]],
-    Tests\Soporte\Api::tokenPara('admin')
-);
-echo $res['status'];
-PHP;
+    \Tests\Soporte\Api::tokenPara('admin'));
+echo json_encode(['status' => $res['status']]);
+PHP);
 
-        $script = str_replace('{{ID}}', (string) $id, $scriptTemplate);
-        $tmpFile = sys_get_temp_dir() . '/reclamar_concurrent_' . uniqid('', true) . '.php';
-        file_put_contents($tmpFile, $script);
-
-        $phpBin  = 'c:\\xampp\\php\\php.exe';
-        $cmd1    = "{$phpBin} {$tmpFile}";
-        $cmd2    = "{$phpBin} {$tmpFile}";
-
-        $statuses = [];
-        $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
-
-        $proc1 = proc_open($cmd1, $descriptors, $pipes1, __DIR__);
-        $proc2 = proc_open($cmd2, $descriptors, $pipes2, __DIR__);
-
-        $out1 = stream_get_contents($pipes1[1]);
-        $out2 = stream_get_contents($pipes2[1]);
-        proc_close($proc1);
-        proc_close($proc2);
-        @unlink($tmpFile);
-
-        $statuses = [(int) trim($out1), (int) trim($out2)];
+        $r = Concurrencia::enParalelo([$script, $script]);
+        $statuses = array_map(static fn (array $x): int => (int) ($x['json']['status'] ?? 0), $r);
         sort($statuses);
-
-        // Uno debe haber ganado (201) y el otro debe haber fallado (409).
-        $this->assertSame([201, 409], $statuses, 'Concurrencia: se esperaba [201, 409], se obtuvo: ' . implode(', ', $statuses));
+        $this->assertSame([201, 409], $statuses);
     }
 
     // =========================================================================

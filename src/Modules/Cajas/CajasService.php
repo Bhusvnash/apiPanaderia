@@ -96,7 +96,8 @@ final class CajasService
         try {
             $resultado = Db::transaccion(function () use ($baseInicial, $reiniciarFlag, $usuarioId): array {
                 $repo = $this->repo();
-                if ($repo->buscarAbierta(true) !== null) {
+                // Lectura simple; la garantía real contra aperturas simultáneas es uq_cajas_una_abierta.
+                if ($repo->buscarAbierta(false) !== null) {
                     throw new HttpError(409, 'CAJA_YA_ABIERTA', 'Ya existe una caja abierta.');
                 }
 
