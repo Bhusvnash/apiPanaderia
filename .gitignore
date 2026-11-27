@@ -1,6 +1,5 @@
 # Composer dependencies
 /vendor/
-
 # Environment files
 .env
 .env.backup
@@ -10,11 +9,9 @@
 # Testing cache
 /.phpunit.cache/
 .phpunit.result.cache
-
 # Application logs
 /storage/logs/*
 !/storage/logs/.gitkeep
-
 # Composer binary and setup artifacts
 composer.phar
 composer-setup.php
