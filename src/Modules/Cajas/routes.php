@@ -20,6 +20,12 @@ $router->registrar('POST', '/cajas/abrir', static function (Request $request): m
     return $ctrl->abrir($request);
 }, ['administrador', 'empleado']);
 
+$router->registrar('POST', '/cajas/cerrar', static function (Request $request): mixed {
+    /** @var CajasController $ctrl */
+    $ctrl = Contenedor::get(CajasController::class);
+    return $ctrl->cerrar($request);
+}, ['administrador', 'empleado']);
+
 $router->registrar('GET', '/cajas', static function (Request $request): mixed {
     /** @var CajasController $ctrl */
     $ctrl = Contenedor::get(CajasController::class);

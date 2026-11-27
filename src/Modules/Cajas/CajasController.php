@@ -30,6 +30,17 @@ final class CajasController
         return Respuesta::creado($caja);
     }
 
+    /** POST /cajas/cerrar */
+    public function cerrar(Request $request): mixed
+    {
+        /** @var CajasService $servicio */
+        $servicio = Contenedor::get(CajasService::class);
+        $usuario = $request->usuario();
+        $caja = $servicio->cerrar($request->json(), (int) $usuario['id']);
+
+        return Respuesta::ok($caja);
+    }
+
     /** GET /cajas */
     public function listar(Request $request): mixed
     {

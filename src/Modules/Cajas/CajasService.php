@@ -13,6 +13,7 @@ use App\Core\Paginacion;
 use App\Core\Request;
 use App\Core\Validador;
 use App\Modules\Stock\StockService;
+use App\Modules\Ventas\VentasService;
 
 final class CajasService
 {
@@ -64,6 +65,9 @@ final class CajasService
         if ($caja === null) {
             throw new HttpError(404, 'CAJA_NO_ABIERTA', 'No hay una caja abierta actualmente.');
         }
+
+        $resumen = $this->ventas()->resumenParaArqueo((int) $caja['id']);
+        $caja['efectivo_esperado'] = Dinero::sumar($caja['base_inicial'], $resumen['efectivo_cobrado']);
 
         return $caja;
     }
@@ -122,6 +126,64 @@ final class CajasService
 
         $respuesta = $this->formatear($caja);
         $respuesta['preparados_reiniciados'] = $resultado['preparados_reiniciados'];
+
+        return $respuesta;
+    }
+
+    /**
+     * RF-04.3 · Cierra la caja abierta actual y realiza el arqueo (RN-11).
+     *
+     * @param array<string, mixed> $datos
+     * @return array<string, mixed>
+     */
+    public function cerrar(array $datos, int $usuarioId): array
+    {
+        $validado = Validador::validar($datos, [
+            'efectivo_contado' => ['tipo' => 'dinero', 'requerido' => true, 'min' => '0'],
+        ]);
+
+        $efectivoContado = Dinero::normalizar((string) $validado['efectivo_contado']);
+
+        $cierre = Db::transaccion(function () use ($efectivoContado, $usuarioId): array {
+            $repo = $this->repo();
+            $caja = $repo->buscarAbierta(true);
+            if ($caja === null) {
+                throw new HttpError(404, 'CAJA_NO_ABIERTA', 'No hay una caja abierta actualmente.');
+            }
+
+            $cajaId = (int) $caja['id'];
+            $resumen = $this->ventas()->resumenParaArqueo($cajaId);
+
+            if (!empty($resumen['pendientes'])) {
+                throw new HttpError(
+                    409,
+                    'VENTAS_PENDIENTES',
+                    'No se puede cerrar la caja con ventas pendientes.',
+                    ['pendientes' => $resumen['pendientes']]
+                );
+            }
+
+            $baseInicial = Dinero::normalizar((string) $caja['base_inicial']);
+            $efectivoEsperado = Dinero::sumar($baseInicial, $resumen['efectivo_cobrado']);
+            $diferencia = Dinero::restar($efectivoContado, $efectivoEsperado);
+
+            $repo->cerrarCaja($cajaId, $usuarioId, $efectivoEsperado, $efectivoContado, $diferencia);
+
+            return [
+                'caja_id' => $cajaId,
+                'resumen' => $resumen,
+            ];
+        });
+
+        $cajaCerrada = $this->repo()->buscarPorId((int) $cierre['caja_id']);
+        if ($cajaCerrada === null) {
+            throw new \RuntimeException('No se encontró la caja recién cerrada.');
+        }
+
+        $respuesta = $this->formatear($cajaCerrada);
+        $respuesta['por_metodo'] = $cierre['resumen']['por_metodo'];
+        $respuesta['ventas_pagadas'] = $cierre['resumen']['ventas_pagadas'];
+        $respuesta['ventas_anuladas'] = $cierre['resumen']['ventas_anuladas'];
 
         return $respuesta;
     }
@@ -226,5 +288,11 @@ final class CajasService
     {
         /** @var StockService */
         return Contenedor::get(StockService::class);
+    }
+
+    private function ventas(): VentasService
+    {
+        /** @var VentasService */
+        return Contenedor::get(VentasService::class);
     }
 }

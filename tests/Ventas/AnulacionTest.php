@@ -337,7 +337,7 @@ final class AnulacionTest extends TestCase
             'stock'        => 5,
             'modalidad'    => 'ambas',
         ]);
-        $pdo->exec("INSERT INTO movimientos_stock (producto_id, tipo, cantidad, usuario_id) VALUES ({$prodId}, 'ingreso', 5, 1)");
+        $pdo->exec("INSERT INTO movimientos_stock (producto_id, tipo, cantidad, usuario_id, nota) VALUES ({$prodId}, 'ajuste', 5, 1, 'Stock inicial')");
 
         $cajaId = Fixtures::abrirCaja();
         $pdo->exec(
@@ -378,7 +378,7 @@ final class AnulacionTest extends TestCase
             'stock'        => 5,
             'modalidad'    => 'ambas',
         ]);
-        $pdo->exec("INSERT INTO movimientos_stock (producto_id, tipo, cantidad, usuario_id) VALUES ({$prodId}, 'ingreso', 5, 1)");
+        $pdo->exec("INSERT INTO movimientos_stock (producto_id, tipo, cantidad, usuario_id, nota) VALUES ({$prodId}, 'ajuste', 5, 1, 'Stock inicial')");
 
         $pdo->exec(
             "INSERT INTO pedidos_encargo
@@ -445,7 +445,7 @@ final class AnulacionTest extends TestCase
         $this->assertSame(0, $arqueoDespues['ventas_pagadas']);
         $this->assertSame(1, $arqueoDespues['ventas_anuladas']);
 
-        $resReporte = Api::llamar('GET', '/reportes/ventas?periodo=semana', [], $this->tokenAdmin);
+        $resReporte = Api::llamar('GET', '/reportes/ventas', [], $this->tokenAdmin, ['periodo' => 'semana']);
         $this->assertSame(200, $resReporte['status']);
         $this->assertSame('0.00', $resReporte['body']['data']['total']);
     }

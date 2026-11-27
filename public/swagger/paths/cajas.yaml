@@ -91,6 +91,70 @@ paths:
         '422':
           $ref: '../openapi.yaml#/components/responses/Validacion'
 
+  /cajas/cerrar:
+    post:
+      summary: Cerrar una caja y realizar arqueo
+      operationId: cerrarCaja
+      tags: [Cajas]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado. Cierra la caja abierta, valida ventas pendientes y calcula el arqueo (RN-11)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CajaCerrar'
+            example:
+              efectivo_contado: 235000
+      responses:
+        '200':
+          description: Caja cerrada con arqueo y resumen de ventas.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/CajaCierreRespuesta'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '403':
+          $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        '404':
+          description: No hay ninguna caja abierta para cerrar.
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+              example:
+                ok: false
+                error:
+                  codigo: CAJA_NO_ABIERTA
+                  mensaje: No hay una caja abierta actualmente.
+                  detalles: {}
+        '409':
+          description: No se puede cerrar con ventas pendientes.
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+              example:
+                ok: false
+                error:
+                  codigo: VENTAS_PENDIENTES
+                  mensaje: No se puede cerrar la caja con ventas pendientes.
+                  detalles:
+                    pendientes:
+                      - id: 3
+                        mesa: 2
+                        total: "15000.00"
+        '422':
+          $ref: '../openapi.yaml#/components/responses/Validacion'
+
   /cajas:
     get:
       summary: Listar cajas
@@ -155,6 +219,17 @@ components:
           example: 200000
         reiniciar_preparados:
           type: boolean
+
+    CajaCerrar:
+      type: object
+      required: [efectivo_contado]
+      additionalProperties: false
+      properties:
+        efectivo_contado:
+          oneOf:
+            - type: number
+            - type: string
+          example: 235000
 
     PreparadoReiniciado:
       type: object
@@ -221,3 +296,22 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Caja'
+
+    CajaCierreRespuesta:
+      allOf:
+        - $ref: '#/components/schemas/Caja'
+        - type: object
+          properties:
+            por_metodo:
+              type: array
+              items:
+                type: object
+                properties:
+                  metodo:
+                    type: string
+                  total:
+                    $ref: '../openapi.yaml#/components/schemas/Dinero'
+            ventas_pagadas:
+              type: integer
+            ventas_anuladas:
+              type: integer

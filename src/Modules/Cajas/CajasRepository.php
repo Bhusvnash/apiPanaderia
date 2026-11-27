@@ -77,6 +77,33 @@ final class CajasRepository
         return (int) $pdo->lastInsertId();
     }
 
+    public function cerrarCaja(
+        int $id,
+        int $usuarioId,
+        string $efectivoEsperado,
+        string $efectivoContado,
+        string $diferencia
+    ): void {
+        $pdo = Db::conectar();
+        $stmt = $pdo->prepare(
+            "UPDATE cajas
+             SET estado = 'cerrada',
+                 usuario_cierre_id = :usuario_id,
+                 cerrada_en = NOW(),
+                 efectivo_esperado = :efectivo_esperado,
+                 efectivo_contado = :efectivo_contado,
+                 diferencia = :diferencia
+             WHERE id = :id"
+        );
+        $stmt->execute([
+            'id' => $id,
+            'usuario_id' => $usuarioId,
+            'efectivo_esperado' => $efectivoEsperado,
+            'efectivo_contado' => $efectivoContado,
+            'diferencia' => $diferencia,
+        ]);
+    }
+
     /**
      * @param array<string, mixed> $filtros
      * @param array{pagina: int, por_pagina: int, offset: int} $pag
