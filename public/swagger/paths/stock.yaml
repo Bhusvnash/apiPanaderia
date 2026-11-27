@@ -1,1 +1,368 @@
-{}
+openapi: 3.1.0
+info:
+  title: ""
+  version: ""
+
+paths:
+  /stock/ingresos:
+    get:
+      summary: Consultar ingresos de stock
+      operationId: listarIngresosStock
+      tags: [Stock]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado, panadero. Ordenados del más reciente al más antiguo."
+      parameters:
+        - $ref: '../openapi.yaml#/components/parameters/pagina'
+        - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+        - name: producto_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Filtrar por identificador de producto.
+        - name: tipo
+          in: query
+          schema:
+            type: string
+            enum: [proveedor, tanda]
+          description: Filtrar por tipo de ingreso.
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-01"
+          description: Fecha inicial (AAAA-MM-DD, hora local Colombia).
+        - name: hasta
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-30"
+          description: Fecha final (AAAA-MM-DD, hora local Colombia).
+      responses:
+        '200':
+          description: Lista paginada de ingresos de stock.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/IngresosPaginado'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '422':
+          $ref: '../openapi.yaml#/components/responses/Validacion'
+
+    post:
+      summary: Registrar un ingreso de stock
+      operationId: registrarIngresoStock
+      tags: [Stock]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado, panadero. Suma cantidad al stock y registra movimiento 'ingreso'."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngresoStockCrear'
+            example:
+              producto_id: 3
+              tipo: tanda
+              cantidad: 20
+      responses:
+        '201':
+          description: Ingreso registrado y stock actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/IngresoStock'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '404':
+          $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        '422':
+          description: "Validación inválida (VALIDACION) o producto controlado por estado (PRODUCTO_SIN_STOCK)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+              examples:
+                producto_sin_stock:
+                  value:
+                    ok: false
+                    error:
+                      codigo: PRODUCTO_SIN_STOCK
+                      mensaje: El producto se controla por estado y no admite ingresos de stock.
+                      detalles: {}
+                validacion:
+                  value:
+                    ok: false
+                    error:
+                      codigo: VALIDACION
+                      mensaje: Datos de entrada inválidos.
+                      detalles:
+                        cantidad: Debe ser mayor o igual a 1.
+
+  /stock/ajustes:
+    post:
+      summary: Registrar un ajuste manual de stock
+      operationId: registrarAjusteStock
+      tags: [Stock]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado, panadero. Suma o resta stock con nota obligatoria."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AjusteStockCrear'
+            example:
+              producto_id: 3
+              cantidad: -3
+              nota: Empanadas quemadas descartadas
+      responses:
+        '201':
+          description: Ajuste registrado y stock actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/MovimientoStock'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '404':
+          $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        '409':
+          description: El ajuste dejaría el stock negativo (STOCK_NEGATIVO).
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+              example:
+                ok: false
+                error:
+                  codigo: STOCK_NEGATIVO
+                  mensaje: El ajuste dejaría el stock del producto en negativo.
+                  detalles: {}
+        '422':
+          description: "Validación inválida (VALIDACION) o producto controlado por estado (PRODUCTO_SIN_STOCK)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /stock/movimientos:
+    get:
+      summary: Consultar movimientos de stock
+      operationId: listarMovimientosStock
+      tags: [Stock]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado, panadero. Ordenados del más reciente al más antiguo."
+      parameters:
+        - $ref: '../openapi.yaml#/components/parameters/pagina'
+        - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+        - name: producto_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Filtrar por identificador de producto.
+        - name: tipo
+          in: query
+          schema:
+            type: string
+            enum: [venta, ingreso, ajuste, anulacion, reinicio]
+          description: Filtrar por tipo de movimiento.
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-01"
+          description: Fecha inicial (AAAA-MM-DD, hora local Colombia).
+        - name: hasta
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-30"
+          description: Fecha final (AAAA-MM-DD, hora local Colombia).
+      responses:
+        '200':
+          description: Lista paginada de movimientos de stock.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/MovimientosPaginado'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '422':
+          $ref: '../openapi.yaml#/components/responses/Validacion'
+
+components:
+  schemas:
+    IngresoStockCrear:
+      type: object
+      required: [producto_id, tipo, cantidad]
+      properties:
+        producto_id:
+          type: integer
+          minimum: 1
+        tipo:
+          type: string
+          enum: [proveedor, tanda]
+        cantidad:
+          type: integer
+          minimum: 1
+        costo_unitario:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        proveedor:
+          type: string
+          nullable: true
+          maxLength: 100
+        fecha_vencimiento:
+          type: string
+          format: date
+          nullable: true
+
+    IngresoStock:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        producto_id:
+          type: integer
+          example: 3
+        producto_nombre:
+          type: string
+          example: Empanada
+        tipo:
+          type: string
+          enum: [proveedor, tanda]
+        cantidad:
+          type: integer
+          example: 20
+        costo_unitario:
+          type: string
+          nullable: true
+          example: "1000.00"
+        proveedor:
+          type: string
+          nullable: true
+          example: null
+        fecha_vencimiento:
+          type: string
+          format: date
+          nullable: true
+          example: null
+        usuario_id:
+          type: integer
+          example: 3
+        usuario_nombre:
+          type: string
+          example: panadero
+        creado_en:
+          type: string
+          example: "2026-11-26 10:15:00"
+
+    IngresosPaginado:
+      allOf:
+        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/IngresoStock'
+
+    AjusteStockCrear:
+      type: object
+      required: [producto_id, cantidad, nota]
+      properties:
+        producto_id:
+          type: integer
+          minimum: 1
+        cantidad:
+          type: integer
+          description: Entero con signo, distinto de cero.
+        nota:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    MovimientoStock:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        producto_id:
+          type: integer
+          example: 3
+        producto_nombre:
+          type: string
+          example: Empanada
+        tipo:
+          type: string
+          enum: [venta, ingreso, ajuste, anulacion, reinicio]
+        cantidad:
+          type: integer
+          example: 20
+        venta_id:
+          type: integer
+          nullable: true
+          example: null
+        ingreso_id:
+          type: integer
+          nullable: true
+          example: 1
+        usuario_id:
+          type: integer
+          example: 3
+        usuario_nombre:
+          type: string
+          example: panadero
+        nota:
+          type: string
+          nullable: true
+          example: null
+        creado_en:
+          type: string
+          example: "2026-11-26 10:15:00"
+
+    MovimientosPaginado:
+      allOf:
+        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/MovimientoStock'
