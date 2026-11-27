@@ -28,17 +28,17 @@
             schema:
               $ref: '#/components/schemas/EncargoRespuesta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '422':
         description: "Validación fallida (VALIDACION, ABONO_INVALIDO, PRODUCTO_INACTIVO)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -69,8 +69,8 @@
         schema:
           type: string
           format: date
-      - $ref: '../openapi.yaml#/components/parameters/pagina'
-      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
     responses:
       '200':
         description: Lista paginada de encargos.
@@ -79,9 +79,9 @@
             schema:
               $ref: '#/components/schemas/EncargoPaginado'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /encargos/{id}:
   get:
@@ -106,9 +106,9 @@
             schema:
               $ref: '#/components/schemas/EncargoRespuesta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
 
 /encargos/{id}/estado:
   patch:
@@ -141,17 +141,17 @@
             schema:
               $ref: '#/components/schemas/EncargoRespuesta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: "Transición de estado no permitida (TRANSICION_INVALIDA)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -159,7 +159,7 @@
                 mensaje: No se puede realizar la transición de estado solicitada.
                 detalles: {}
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /encargos/{id}/reclamar:
   post:
@@ -201,17 +201,17 @@
                 data:
                   $ref: './ventas.yaml#/components/schemas/Venta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: "Transición inválida (TRANSICION_INVALIDA) o caja cerrada (CAJA_CERRADA)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -223,7 +223,7 @@
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
 
 components:
   schemas:

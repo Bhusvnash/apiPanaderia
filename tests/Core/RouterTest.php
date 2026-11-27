@@ -115,7 +115,10 @@ final class RouterTest extends TestCase
             $router = new Router();
             $router->cargarModulos($baseTemp);
 
-            $res = $router->despachar(new Request('GET', '/demo'));
+            $resSinPrefijo = $router->despachar(new Request('GET', '/demo'));
+            $this->assertSame(404, $resSinPrefijo['status']);
+
+            $res = $router->despachar(new Request('GET', '/api/demo'));
             $this->assertSame(200, $res['status']);
             $this->assertSame(['mod' => 'demo'], $res['body']['data']);
         } finally {

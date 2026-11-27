@@ -20,15 +20,15 @@
                 data:
                   $ref: '#/components/schemas/Caja'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
         description: No hay ninguna caja abierta.
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -67,15 +67,15 @@
                 data:
                   $ref: '#/components/schemas/CajaAperturaRespuesta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '409':
         description: Ya existe una caja abierta.
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -83,7 +83,7 @@
                 mensaje: Ya existe una caja abierta.
                 detalles: {}
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /cajas/cerrar:
   post:
@@ -115,15 +115,15 @@
                 data:
                   $ref: '#/components/schemas/CajaCierreRespuesta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
         description: No hay ninguna caja abierta para cerrar.
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -135,7 +135,7 @@
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -147,7 +147,7 @@
                       mesa: 2
                       total: "15000.00"
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /cajas:
   get:
@@ -158,8 +158,8 @@
       - bearerAuth: []
     description: "Roles permitidos: administrador, empleado. Ordenadas de la más reciente a la más antigua."
     parameters:
-      - $ref: '../openapi.yaml#/components/parameters/pagina'
-      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
       - name: estado
         in: query
         schema:
@@ -194,11 +194,11 @@
                 data:
                   $ref: '#/components/schemas/CajasPaginado'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 components:
   schemas:
@@ -244,7 +244,7 @@ components:
           type: string
           enum: [abierta, cerrada]
         base_inicial:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         usuario_apertura_id:
           type: integer
         usuario_apertura_nombre:
@@ -286,7 +286,7 @@ components:
 
     CajasPaginado:
       allOf:
-        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - $ref: './comunes.yaml#/components/schemas/Paginado'
         - type: object
           properties:
             items:
@@ -307,7 +307,7 @@ components:
                   metodo:
                     type: string
                   total:
-                    $ref: '../openapi.yaml#/components/schemas/Dinero'
+                    $ref: './comunes.yaml#/components/schemas/Dinero'
             ventas_pagadas:
               type: integer
             ventas_anuladas:

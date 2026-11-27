@@ -17,11 +17,11 @@
             properties:
               nombre_usuario:
                 type: string
-                example: admin
+                example: usuario_ejemplo
               password:
                 type: string
                 format: password
-                example: Admin2026*
+                example: ClaveEjemplo123
     responses:
       '200':
         description: Sesión iniciada correctamente

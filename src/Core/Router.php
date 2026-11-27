@@ -20,6 +20,8 @@ final class Router
     /** @var callable|null */
     private $verificadorAcceso;
 
+    private string $prefijoActivo = '';
+
     public function __construct(?callable $verificadorAcceso = null)
     {
         $this->verificadorAcceso = $verificadorAcceso;
@@ -31,6 +33,9 @@ final class Router
      */
     public function registrar(string $metodo, string $ruta, callable $handler, null|string|array $acceso = null): void
     {
+        if ($this->prefijoActivo !== '') {
+            $ruta = $this->prefijoActivo . '/' . ltrim($ruta, '/');
+        }
         $rutaNormalizada = $this->normalizarRuta($ruta);
 
         $this->rutas[] = [
@@ -42,7 +47,7 @@ final class Router
         ];
     }
 
-    public function cargarModulos(?string $directorioModulos = null): void
+    public function cargarModulos(?string $directorioModulos = null, string $prefijo = '/api'): void
     {
         $base = $directorioModulos ?? dirname(__DIR__) . '/Modules';
         if (!is_dir($base)) {
@@ -56,12 +61,18 @@ final class Router
 
         sort($archivos);
         $router = $this;
+        $prefijoAnterior = $this->prefijoActivo;
+        $this->prefijoActivo = $prefijo === '' ? '' : $this->normalizarRuta($prefijo);
 
-        foreach ($archivos as $archivo) {
-            $resultado = require $archivo;
-            if (is_callable($resultado)) {
-                $resultado($this);
+        try {
+            foreach ($archivos as $archivo) {
+                $resultado = require $archivo;
+                if (is_callable($resultado)) {
+                    $resultado($this);
+                }
             }
+        } finally {
+            $this->prefijoActivo = $prefijoAnterior;
         }
     }
 
