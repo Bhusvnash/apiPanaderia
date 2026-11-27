@@ -127,7 +127,7 @@ Estas firmas son lo que permite trabajar en paralelo. Cambiarlas exige avisar al
   - `Validador` con tipos estrictos y rechazo de campos desconocidos.
 - **Listo cuando:** pruebas del router (404, 405, parámetros, acceso público/autenticado/por rol), cuerpo de 1,1 MB → 413, JSON roto → 400, `GET /.env` → 403/404.
 - **Refs:** RNF-11, 15, 27
-
+ 
 #### T1.3 · JWT y módulo Auth · P0 · M
 
 - **Depende de:** T1.1, T1.2 · **Bloquea:** T2.1, T2.2 y todo lo protegido

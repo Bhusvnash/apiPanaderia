@@ -1,1 +1,489 @@
-{}
+openapi: 3.1.0
+info:
+  title: ""
+  version: ""
+
+paths:
+  /ventas:
+    get:
+      summary: Listar ventas con filtros
+      operationId: listarVentas
+      tags: [Ventas]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado. El panadero recibe 403. Ordenadas de la más reciente a la más antigua."
+      parameters:
+        - $ref: '../openapi.yaml#/components/parameters/pagina'
+        - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+        - name: estado
+          in: query
+          schema:
+            type: string
+            enum: [pendiente, pagada, anulada]
+          description: Filtrar por estado de la venta.
+        - name: mesa
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 5
+          description: Filtrar por número de mesa (0 = para llevar, 1 a 5 = mesas).
+        - name: caja_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Filtrar por identificador de caja.
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-01"
+          description: Fecha inicial (AAAA-MM-DD, hora local Colombia).
+        - name: hasta
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-30"
+          description: Fecha final (AAAA-MM-DD, hora local Colombia).
+      responses:
+        '200':
+          description: Lista paginada de ventas.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/VentasPaginado'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '403':
+          $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        '422':
+          $ref: '../openapi.yaml#/components/responses/Validacion'
+
+    post:
+      summary: Crear una venta
+      operationId: crearVenta
+      tags: [Ventas]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado. Mesa 0 (para llevar) exige pagos y nace pagada; mesas 1 a 5 nacen pendientes y rechazan pagos."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VentaCrear'
+            example:
+              mesa: 0
+              items:
+                - producto_id: 5
+                  cantidad: 4
+                - producto_id: 2
+                  cantidad: 2
+              pagos:
+                - metodo: efectivo
+                  monto: 5600
+                  recibido: 10000
+      responses:
+        '201':
+          description: Venta creada con sus líneas, pagos y vuelto.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Venta'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '403':
+          $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        '404':
+          $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        '409':
+          description: "Caja cerrada (CAJA_CERRADA), stock insuficiente (STOCK_INSUFICIENTE) o producto agotado (PRODUCTO_AGOTADO)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+              examples:
+                caja_cerrada:
+                  value:
+                    ok: false
+                    error:
+                      codigo: CAJA_CERRADA
+                      mensaje: No hay una caja abierta.
+                      detalles: {}
+                stock_insuficiente:
+                  value:
+                    ok: false
+                    error:
+                      codigo: STOCK_INSUFICIENTE
+                      mensaje: Stock insuficiente para Empanada.
+                      detalles:
+                        producto_id: 3
+                producto_agotado:
+                  value:
+                    ok: false
+                    error:
+                      codigo: PRODUCTO_AGOTADO
+                      mensaje: El producto Café se encuentra agotado.
+                      detalles: {}
+        '422':
+          description: "Validación o regla de negocio de entrada (MESA_INVALIDA, MODALIDAD_INCOMPATIBLE, PRODUCTO_INACTIVO, CANTIDAD_INVALIDA, PAGOS_NO_PERMITIDOS, PAGO_INCOMPLETO, PAGO_INVALIDO)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /ventas/{id}:
+    get:
+      summary: Consultar una venta por ID
+      operationId: obtenerVenta
+      tags: [Ventas]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado. Incluye cabecera, líneas, pagos, usuario y datos de anulación."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Detalle completo de la venta.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Venta'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '403':
+          $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        '404':
+          $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+
+  /ventas/{id}/anular:
+    post:
+      summary: Anular una venta
+      operationId: anularVenta
+      tags: [Ventas]
+      security:
+        - bearerAuth: []
+      description: "Rol permitido: solo administrador. Anula la venta (pagada o pendiente), devuelve stock al inventario y libera el encargo si corresponde. RN-19: preparados de días anteriores no devuelven stock."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VentaAnularEntrada'
+            example:
+              motivo: "Pedido cancelado por el cliente"
+      responses:
+        '200':
+          description: Venta anulada con detalle completo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Venta'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '403':
+          $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        '404':
+          $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        '409':
+          description: "La venta ya está anulada (VENTA_YA_ANULADA)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '422':
+          description: "Motivo ausente o vacío (MOTIVO_OBLIGATORIO)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /ventas/{id}/pagos:
+    post:
+      summary: Cobrar una venta pendiente
+      operationId: registrarPagosVenta
+      tags: [Ventas]
+      security:
+        - bearerAuth: []
+      description: "Roles permitidos: administrador, empleado. Valida pago completo (RN-16) y pasa la venta a estado pagada."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VentaPagosEntrada'
+            example:
+              pagos:
+                - metodo: efectivo
+                  monto: 5000
+                - metodo: nequi
+                  monto: 7000
+                  referencia: NEQ-123
+      responses:
+        '200':
+          description: Venta pagada con detalle de pagos y vuelto.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Venta'
+        '401':
+          $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        '403':
+          $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        '404':
+          $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        '409':
+          description: "La venta no está pendiente (VENTA_NO_PENDIENTE) o no hay caja abierta (CAJA_CERRADA)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '422':
+          description: "Pago incompleto (PAGO_INCOMPLETO) o pago inválido (PAGO_INVALIDO)."
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+components:
+  schemas:
+    VentaItemCrear:
+      type: object
+      required: [producto_id, cantidad]
+      additionalProperties: false
+      properties:
+        producto_id:
+          type: integer
+          minimum: 1
+        cantidad:
+          oneOf:
+            - type: integer
+            - type: number
+            - type: string
+          example: 2
+
+    PagoEntrada:
+      type: object
+      required: [metodo, monto]
+      additionalProperties: false
+      properties:
+        metodo:
+          type: string
+          enum: [efectivo, bre_b, nequi, daviplata]
+        monto:
+          oneOf:
+            - type: number
+            - type: string
+          example: 12000
+        recibido:
+          oneOf:
+            - type: number
+            - type: string
+          nullable: true
+          example: 20000
+        referencia:
+          type: string
+          maxLength: 50
+          nullable: true
+
+    VentaCrear:
+      type: object
+      required: [mesa, items]
+      additionalProperties: false
+      properties:
+        mesa:
+          type: integer
+          minimum: 0
+          maximum: 5
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/VentaItemCrear'
+        pagos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PagoEntrada'
+
+    VentaPagosEntrada:
+      type: object
+      required: [pagos]
+      additionalProperties: false
+      properties:
+        pagos:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PagoEntrada'
+
+    VentaCabecera:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        mesa:
+          type: integer
+          example: 0
+        estado:
+          type: string
+          enum: [pendiente, pagada, anulada]
+        total:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        encargo_id:
+          type: integer
+          nullable: true
+        caja_id:
+          type: integer
+          example: 1
+        usuario_id:
+          type: integer
+          example: 2
+        usuario_nombre:
+          type: string
+          example: empleado
+        creado_en:
+          type: string
+          example: "2026-11-25 08:15:00"
+        pagado_en:
+          type: string
+          nullable: true
+          example: "2026-11-25 08:15:00"
+        anulada_por:
+          type: integer
+          nullable: true
+        anulada_en:
+          type: string
+          nullable: true
+        motivo_anulacion:
+          type: string
+          nullable: true
+
+    VentaLinea:
+      type: object
+      properties:
+        id:
+          type: integer
+        producto_id:
+          type: integer
+        producto_nombre:
+          type: string
+        unidad:
+          type: string
+          enum: [und, kg, lb]
+        cantidad:
+          $ref: '../openapi.yaml#/components/schemas/Cantidad'
+        precio_unitario:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        subtotal:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+
+    Pago:
+      type: object
+      properties:
+        id:
+          type: integer
+        metodo:
+          type: string
+          enum: [efectivo, bre_b, nequi, daviplata]
+        monto:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        recibido:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          nullable: true
+        vuelto:
+          $ref: '../openapi.yaml#/components/schemas/Dinero'
+        referencia:
+          type: string
+          nullable: true
+        usuario_id:
+          type: integer
+
+    Venta:
+      allOf:
+        - $ref: '#/components/schemas/VentaCabecera'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/VentaLinea'
+            pagos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Pago'
+            vuelto_total:
+              $ref: '../openapi.yaml#/components/schemas/Dinero'
+
+    VentasPaginado:
+      allOf:
+        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/VentaCabecera'
+
+    VentaAnularEntrada:
+      type: object
+      required: [motivo]
+      additionalProperties: false
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: "Pedido cancelado por el cliente"

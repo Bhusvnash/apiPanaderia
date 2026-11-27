@@ -34,6 +34,16 @@ final class Contenedor
         self::$instancias[$clase] = $instancia;
     }
 
+    /**
+     * Indica si una clase tiene una instancia registrada (no instancia una nueva).
+     *
+     * @param class-string|string $clase
+     */
+    public static function tiene(string $clase): bool
+    {
+        return isset(self::$instancias[$clase]);
+    }
+
     public static function limpiar(): void
     {
         self::$instancias = [];
