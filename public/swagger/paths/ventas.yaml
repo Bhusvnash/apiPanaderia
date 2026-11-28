@@ -7,8 +7,8 @@
       - bearerAuth: []
     description: "Roles permitidos: administrador, empleado. El panadero recibe 403. Ordenadas de la más reciente a la más antigua."
     parameters:
-      - $ref: '../openapi.yaml#/components/parameters/pagina'
-      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
       - name: estado
         in: query
         schema:
@@ -56,11 +56,11 @@
                 data:
                   $ref: '#/components/schemas/VentasPaginado'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
   post:
     summary: Crear una venta
@@ -100,17 +100,17 @@
                 data:
                   $ref: '#/components/schemas/Venta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: "Caja cerrada (CAJA_CERRADA), stock insuficiente (STOCK_INSUFICIENTE) o producto agotado (PRODUCTO_AGOTADO)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             examples:
               caja_cerrada:
                 value:
@@ -139,7 +139,7 @@
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
 
 /ventas/{id}:
   get:
@@ -170,11 +170,11 @@
                 data:
                   $ref: '#/components/schemas/Venta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
 
 /ventas/{id}/anular:
   post:
@@ -213,23 +213,23 @@
                 data:
                   $ref: '#/components/schemas/Venta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: "La venta ya está anulada (VENTA_YA_ANULADA)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
       '422':
         description: "Motivo ausente o vacío (MOTIVO_OBLIGATORIO)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
 
 /ventas/{id}/pagos:
   post:
@@ -273,23 +273,23 @@
                 data:
                   $ref: '#/components/schemas/Venta'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: "La venta no está pendiente (VENTA_NO_PENDIENTE) o no hay caja abierta (CAJA_CERRADA)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
       '422':
         description: "Pago incompleto (PAGO_INCOMPLETO) o pago inválido (PAGO_INVALIDO)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
 
 components:
   schemas:
@@ -373,7 +373,7 @@ components:
           type: string
           enum: [pendiente, pagada, anulada]
         total:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         encargo_id:
           type: integer
           nullable: true
@@ -416,11 +416,11 @@ components:
           type: string
           enum: [und, kg, lb]
         cantidad:
-          $ref: '../openapi.yaml#/components/schemas/Cantidad'
+          $ref: './comunes.yaml#/components/schemas/Cantidad'
         precio_unitario:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         subtotal:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
 
     Pago:
       type: object
@@ -431,13 +431,13 @@ components:
           type: string
           enum: [efectivo, bre_b, nequi, daviplata]
         monto:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         recibido:
           type: string
           nullable: true
           example: "20000.00"
         vuelto:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         referencia:
           type: string
           nullable: true
@@ -458,11 +458,11 @@ components:
               items:
                 $ref: '#/components/schemas/Pago'
             vuelto_total:
-              $ref: '../openapi.yaml#/components/schemas/Dinero'
+              $ref: './comunes.yaml#/components/schemas/Dinero'
 
     VentasPaginado:
       allOf:
-        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - $ref: './comunes.yaml#/components/schemas/Paginado'
         - type: object
           properties:
             items:

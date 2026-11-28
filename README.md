@@ -90,17 +90,17 @@ Sigue `docs/HITO0.md` (documento faltante; ver "Dudas anotadas"). Resumen del fl
 1. Crear el sitio y la base de datos en el panel de alwaysData, apuntando la raíz del sitio (*Document Root*) a la carpeta `public/`; guardar credenciales solo en `.env` (fuera de `public/`).
 2. Verificar: versión de PHP elegida en el panel, extensiones (`pdo_mysql`, `mbstring`, `bcmath`) y si la cabecera `Authorization` llega a PHP.
 3. Ejecutar `database/esquema_panaderia.sql` en la base del hosting (ya aplicados los cambios de `CAMBIOS-0.4.md`; verifica que los CHECK se apliquen).
-4. Desplegar el esqueleto: `POST /auth/login`, `GET /auth/me` y Swagger UI.
-5. Confirmar contra la URL pública: login con los 3 usuarios de prueba, `GET /auth/me` con token (200) y sin token (401), Swagger con "Authorize" funcionando, `GET /.env` → 403/404 y HTTPS activo.
+4. Desplegar el esqueleto: `POST /api/auth/login`, `GET /api/auth/me` y Swagger UI.
+5. Confirmar contra la URL pública: login con los 3 usuarios de prueba, `GET /api/auth/me` con token (200) y sin token (401), Swagger con "Authorize" funcionando, `GET /.env` → 403/404 y HTTPS activo.
 6. Borrar cualquier script de diagnóstico (`diag.php`) antes de entregar.
 
 ## URL de la API y de Swagger
 
-Con la raíz del sitio apuntando a `public/`, las rutas responden directamente en la raíz del dominio (sin prefijo `/api`, por ejemplo `https://beharry.alwaysdata.net/auth/login`):
+Con la raíz del sitio apuntando a `public/` y el prefijo `/api` en el enrutador, todos los endpoints responden bajo `https://beharry.alwaysdata.net/api/recurso` (por ejemplo, `https://beharry.alwaysdata.net/api/auth/login`):
 
 | Recurso | URL |
 |---|---|
-| API base | `https://beharry.alwaysdata.net` |
+| API base | `https://beharry.alwaysdata.net/api` |
 | Swagger UI | `https://beharry.alwaysdata.net/swagger/index.html` |
 
 ## Usuarios de prueba por rol

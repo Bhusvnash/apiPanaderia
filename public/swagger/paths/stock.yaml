@@ -7,8 +7,8 @@
       - bearerAuth: []
     description: "Roles permitidos: administrador, empleado, panadero. Ordenados del más reciente al más antiguo."
     parameters:
-      - $ref: '../openapi.yaml#/components/parameters/pagina'
-      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
       - name: producto_id
         in: query
         schema:
@@ -49,9 +49,9 @@
                 data:
                   $ref: '#/components/schemas/IngresosPaginado'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
   post:
     summary: Registrar un ingreso de stock
@@ -84,15 +84,15 @@
                 data:
                   $ref: '#/components/schemas/IngresoStock'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '422':
         description: "Validación inválida (VALIDACION) o producto controlado por estado (PRODUCTO_SIN_STOCK)."
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             examples:
               producto_sin_stock:
                 value:
@@ -142,15 +142,15 @@
                 data:
                   $ref: '#/components/schemas/MovimientoStock'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: El ajuste dejaría el stock negativo (STOCK_NEGATIVO).
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -162,7 +162,7 @@
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
 
 /stock/movimientos:
   get:
@@ -173,8 +173,8 @@
       - bearerAuth: []
     description: "Roles permitidos: administrador, empleado, panadero. Ordenados del más reciente al más antiguo."
     parameters:
-      - $ref: '../openapi.yaml#/components/parameters/pagina'
-      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
       - name: producto_id
         in: query
         schema:
@@ -215,9 +215,9 @@
                 data:
                   $ref: '#/components/schemas/MovimientosPaginado'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 components:
   schemas:
@@ -235,7 +235,7 @@ components:
           type: integer
           minimum: 1
         costo_unitario:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         proveedor:
           type: string
           nullable: true
@@ -288,7 +288,7 @@ components:
 
     IngresosPaginado:
       allOf:
-        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - $ref: './comunes.yaml#/components/schemas/Paginado'
         - type: object
           properties:
             items:
@@ -353,7 +353,7 @@ components:
 
     MovimientosPaginado:
       allOf:
-        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - $ref: './comunes.yaml#/components/schemas/Paginado'
         - type: object
           properties:
             items:

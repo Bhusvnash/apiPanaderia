@@ -22,7 +22,9 @@ final class OpenApiRutasTest extends TestCase
         $rutasRouterRaw = $prop->getValue($router);
         $rutasRouter = [];
         foreach ($rutasRouterRaw as $item) {
-            $clave = strtoupper($item['metodo']) . ' ' . $item['ruta'];
+            $this->assertStringStartsWith('/api/', $item['ruta'], 'Toda ruta de módulo debe iniciar con /api/');
+            $rutaSinPrefijo = substr($item['ruta'], 4);
+            $clave = strtoupper($item['metodo']) . ' ' . $rutaSinPrefijo;
             $rutasRouter[$clave] = true;
         }
 

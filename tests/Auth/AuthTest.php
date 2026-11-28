@@ -45,7 +45,7 @@ final class AuthTest extends TestCase
     public function test_RF01_1_login_exitoso_para_los_tres_roles(string $usuario, string $password, string $rolEsperado): void
     {
         $cuerpo = json_encode(['nombre_usuario' => $usuario, 'password' => $password], JSON_THROW_ON_ERROR);
-        $res = $this->router->despachar(new Request('POST', '/auth/login', [], [], $cuerpo));
+        $res = $this->router->despachar(new Request('POST', '/api/auth/login', [], [], $cuerpo));
 
         $this->assertSame(200, $res['status']);
         $this->assertTrue($res['body']['ok']);
@@ -80,7 +80,7 @@ final class AuthTest extends TestCase
 
         $resInexistente = $this->router->despachar(new Request(
             'POST',
-            '/auth/login',
+            '/api/auth/login',
             [],
             [],
             json_encode(['nombre_usuario' => 'no_existe_xyz', 'password' => 'Cualquiera123*'], JSON_THROW_ON_ERROR)
@@ -88,7 +88,7 @@ final class AuthTest extends TestCase
 
         $resPassMala = $this->router->despachar(new Request(
             'POST',
-            '/auth/login',
+            '/api/auth/login',
             [],
             [],
             json_encode(['nombre_usuario' => 'admin', 'password' => 'Incorrecta999*'], JSON_THROW_ON_ERROR)
@@ -96,7 +96,7 @@ final class AuthTest extends TestCase
 
         $resInactivo = $this->router->despachar(new Request(
             'POST',
-            '/auth/login',
+            '/api/auth/login',
             [],
             [],
             json_encode(['nombre_usuario' => 'inactivo_test', 'password' => 'ClaveValida2026*'], JSON_THROW_ON_ERROR)
@@ -119,33 +119,33 @@ final class AuthTest extends TestCase
     {
         $login = $this->router->despachar(new Request(
             'POST',
-            '/auth/login',
+            '/api/auth/login',
             [],
             [],
             json_encode(['nombre_usuario' => 'empleado', 'password' => 'Empleado2026*'], JSON_THROW_ON_ERROR)
         ));
         $token = $login['body']['data']['token'];
 
-        $meOk = $this->router->despachar(new Request('GET', '/auth/me', [], ['Authorization' => 'Bearer ' . $token]));
+        $meOk = $this->router->despachar(new Request('GET', '/api/auth/me', [], ['Authorization' => 'Bearer ' . $token]));
         $this->assertSame(200, $meOk['status']);
         $this->assertSame('empleado', $meOk['body']['data']['nombre_usuario']);
 
         Db::conectar()->prepare('UPDATE usuarios SET activo = 0 WHERE id = 2')->execute();
 
-        $meInactivo = $this->router->despachar(new Request('GET', '/auth/me', [], ['Authorization' => 'Bearer ' . $token]));
+        $meInactivo = $this->router->despachar(new Request('GET', '/api/auth/me', [], ['Authorization' => 'Bearer ' . $token]));
         $this->assertSame(401, $meInactivo['status']);
         $this->assertSame('USUARIO_INACTIVO', $meInactivo['body']['error']['codigo']);
     }
 
     public function test_RN04_sin_cabecera_da_401_y_rol_insuficiente_da_403(): void
     {
-        $sinCabecera = $this->router->despachar(new Request('GET', '/auth/me'));
+        $sinCabecera = $this->router->despachar(new Request('GET', '/api/auth/me'));
         $this->assertSame(401, $sinCabecera['status']);
         $this->assertSame('TOKEN_INVALIDO', $sinCabecera['body']['error']['codigo']);
 
         $login = $this->router->despachar(new Request(
             'POST',
-            '/auth/login',
+            '/api/auth/login',
             [],
             [],
             json_encode(['nombre_usuario' => 'panadero', 'password' => 'Panadero2026*'], JSON_THROW_ON_ERROR)

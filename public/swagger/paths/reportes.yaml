@@ -53,11 +53,11 @@
                   - metodo: efectivo
                     total: '700000.00'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /reportes/producto-mas-vendido:
   get:
@@ -120,11 +120,11 @@
                 kg: []
                 lb: []
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /reportes/stock-bajo:
   get:
@@ -159,6 +159,6 @@
                     stock: 15
                     umbral_alerta: 15
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'

@@ -103,7 +103,9 @@ final class SeguridadTransversalTest extends TestCase
         ];
 
         foreach ($rutas as $ruta) {
-            $clave = $ruta['metodo'] . ' ' . $ruta['ruta'];
+            $this->assertStringStartsWith('/api/', $ruta['ruta'], "La ruta {$ruta['ruta']} debe iniciar con /api/");
+            $rutaSinPrefijo = substr($ruta['ruta'], 4);
+            $clave = $ruta['metodo'] . ' ' . $rutaSinPrefijo;
             $this->assertArrayHasKey($clave, $matrizEsperada, "Ruta no contemplada en la matriz RF01: {$clave}");
 
             $pathReal = str_replace('{id}', '999999', $ruta['ruta']);

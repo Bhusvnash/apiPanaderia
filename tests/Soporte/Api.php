@@ -33,7 +33,12 @@ final class Api
             ? ''
             : json_encode($cuerpo, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        $request = new Request($metodo, $ruta, $query, $cabeceras, $cuerpoCrudo);
+        $rutaNormalizada = '/' . ltrim($ruta, '/');
+        if ($rutaNormalizada !== '/api' && !str_starts_with($rutaNormalizada, '/api/')) {
+            $rutaNormalizada = '/api' . $rutaNormalizada;
+        }
+
+        $request = new Request($metodo, $rutaNormalizada, $query, $cabeceras, $cuerpoCrudo);
         $router = new Router();
         $router->cargarModulos();
 

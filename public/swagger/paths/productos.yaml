@@ -7,8 +7,8 @@
       - bearerAuth: []
     description: "Roles permitidos: administrador, empleado, panadero."
     parameters:
-      - $ref: '../openapi.yaml#/components/parameters/pagina'
-      - $ref: '../openapi.yaml#/components/parameters/por_pagina'
+      - $ref: './comunes.yaml#/components/parameters/pagina'
+      - $ref: './comunes.yaml#/components/parameters/por_pagina'
       - name: categoria
         in: query
         schema:
@@ -53,9 +53,9 @@
                 data:
                   $ref: '#/components/schemas/ProductosPaginado'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
   post:
     summary: Crear producto
@@ -93,15 +93,15 @@
                 data:
                   $ref: '#/components/schemas/Producto'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '409':
         description: Nombre de producto duplicado.
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
             example:
               ok: false
               error:
@@ -109,7 +109,7 @@
                 mensaje: Ya existe un producto con ese nombre.
                 detalles: {}
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /productos/{id}:
   parameters:
@@ -142,9 +142,9 @@
                 data:
                   $ref: '#/components/schemas/Producto'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
 
   put:
     summary: Actualizar producto
@@ -176,19 +176,19 @@
                 data:
                   $ref: '#/components/schemas/Producto'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
-        $ref: '../openapi.yaml#/components/responses/SinPermiso'
+        $ref: './comunes.yaml#/components/responses/SinPermiso'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '409':
         description: Nombre de producto duplicado.
         content:
           application/json:
             schema:
-              $ref: '../openapi.yaml#/components/schemas/Error'
+              $ref: './comunes.yaml#/components/schemas/Error'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 /productos/{id}/disponible:
   parameters:
@@ -233,11 +233,11 @@
                 data:
                   $ref: '#/components/schemas/Producto'
       '401':
-        $ref: '../openapi.yaml#/components/responses/NoAutenticado'
+        $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '404':
-        $ref: '../openapi.yaml#/components/responses/NoEncontrado'
+        $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '422':
-        $ref: '../openapi.yaml#/components/responses/Validacion'
+        $ref: './comunes.yaml#/components/responses/Validacion'
 
 components:
   schemas:
@@ -254,7 +254,7 @@ components:
           type: string
           example: Panadería
         precio:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         unidad:
           type: string
           enum: [und, kg, lb]
@@ -298,7 +298,7 @@ components:
           type: string
           maxLength: 40
         precio:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         unidad:
           type: string
           enum: [und, kg, lb]
@@ -334,7 +334,7 @@ components:
           type: string
           maxLength: 40
         precio:
-          $ref: '../openapi.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/Dinero'
         modalidad:
           type: string
           enum: [mesa, llevar, ambas]
@@ -352,7 +352,7 @@ components:
 
     ProductosPaginado:
       allOf:
-        - $ref: '../openapi.yaml#/components/schemas/Paginado'
+        - $ref: './comunes.yaml#/components/schemas/Paginado'
         - type: object
           properties:
             items:
