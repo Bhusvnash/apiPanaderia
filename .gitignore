@@ -15,3 +15,7 @@
 # Composer binary and setup artifacts
 composer.phar
 composer-setup.php
+
+# Paquete de despliegue
+/realeze/*.tar
+/realeze/*.tar.gz
