@@ -2,6 +2,7 @@
   get:
     tags:
       - Usuarios
+    operationId: listarUsuarios
     summary: Listar usuarios
     description: "Lista paginada de usuarios. Filtros opcionales rol y activo. Roles permitidos: administrador."
     security:
@@ -75,6 +76,7 @@
   post:
     tags:
       - Usuarios
+    operationId: crearUsuario
     summary: Crear usuario
     description: "Alta de usuario. nombre_usuario de 3 a 50 caracteres, sin espacios y único. Contraseña de al menos 8 caracteres, guardada con password_hash (bcrypt). Roles permitidos: administrador."
     security:
@@ -145,6 +147,7 @@
   put:
     tags:
       - Usuarios
+    operationId: actualizarUsuario
     summary: Actualizar usuario
     description: "Cambia rol, activo o contraseña. nombre_usuario no es editable (si llega, 422). No se borra: activo pasa a false. El último administrador activo no se desactiva ni cambia de rol (409). Roles permitidos: administrador."
     security:

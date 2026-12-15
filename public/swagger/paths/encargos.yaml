@@ -261,7 +261,7 @@ components:
       properties:
         estado:
           type: string
-          enum: [listo, reclamado, cancelado]
+          enum: [listo, cancelado]
 
     EncargoReclamar:
       type: object

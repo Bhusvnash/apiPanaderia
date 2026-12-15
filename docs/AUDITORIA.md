@@ -48,6 +48,31 @@ El código de producción (`src/`) cumple estrictamente las reglas de arquitectu
    - **Dueño:** T3.2 (Cajas).
 
 ### P2 (menores)
-1. **Andamio T5.1 en `VentasService::liberarEncargo` y `EncargosService::liberarPorAnulacion`:** `VentasService` aún conserva la comprobación defensiva si `EncargosService` no estuviera registrado, y `liberarPorAnulacion` pasa a `listo` sin verificar que el estado previo fuera `reclamado`.
+1. ~~**Andamio T5.1 en `VentasService::liberarEncargo` y `EncargosService::liberarPorAnulacion`:**~~ *Corregido en T5.3:* `VentasService::liberarEncargo` llama directo a `EncargosService::liberarPorAnulacion` y este valida que el estado previo sea `reclamado`.
 2. **Archivos de entorno/documentación referenciados en `README.md`:** faltan `.env.example`, `scripts/db-reset.sh` y `docs/HITO0.md`.
 3. **Advertencias menores en OpenAPI:** 6 warnings en Redocly CLI (`operationId` en `auth.yaml`/`usuarios.yaml` y `license.url` en `openapi.yaml`), sin errores de esquema.
+
+---
+
+## 5. Auditoría `public/` y `docs/` y plan de remediación (2026-12-08)
+
+Revisión posterior sobre `public/` y `docs/` (contrastada contra `src/` y `tests/`).
+
+| # | Prioridad | Hallazgo | Archivos | Estado |
+|---|---|---|---|---|
+| 1 | Debe corregirse | `PATCH /api/encargos/{id}/estado` expone y permite pasar a `reclamado` sin caja abierta ni venta/pago (`RN-29`) | `public/swagger/paths/encargos.yaml`, `src/Modules/Encargos/EncargosService.php`, `tests/Encargos/EncargosTest.php` | Aplicado (requiere `bcmath` para correr PHPUnit) |
+| 2 | Debería corregirse | `OPERACION_INVALIDA` (422 en `PATCH /productos/{id}/disponible`) falta en OpenAPI y en el catálogo de errores de `README.md` / `docs/` | `public/swagger/paths/productos.yaml`, `docs/RF02-catalogo.md`, `README.md` | Aplicado |
+| 3 | Debería corregirse | `GET /productos` promete `422` en OpenAPI para `activo`, `modalidad` y `categoria`, pero `ProductosService::extraerFiltros()` no los valida | `public/swagger/paths/productos.yaml`, `src/Modules/Productos/ProductosService.php` | Aplicado (requiere `bcmath` para correr PHPUnit) |
+| 4 | Debería corregirse | No hay pruebas HTTP contra `public/index.php` ni `.htaccess` (`Api::llamar` invoca `Router` en memoria) | `public/index.php`, `public/.htaccess`, `tests/` | Omitido (sin ejecución de pruebas) |
+| 5 | Debería corregirse | `public/.htaccess` no fuerza redirección HTTP → HTTPS (`RNF-11`) si el panel del hosting no la activa | `public/.htaccess`, `docs/RNF.md` | Pendiente de verificar en panel alwaysData (`HITO0.md`) |
+| 6 | Debería corregirse | Ejemplo de `RF-07.1` usa números en lugar de strings decimales para dinero | `docs/RF07-reportes.md`, `public/swagger/paths/reportes.yaml` | Aplicado |
+| 7 | Debería corregirse | Documentación desactualizada (`RF02-catalogo.md`, `init.md`, `RN.md`, `AUDITORIA.md` §4 P2.1) y archivos referenciados faltantes (`.env.example`, `scripts/db-reset.sh`, `docs/HITO0.md`) | `docs/RF02-catalogo.md`, `docs/init.md`, `docs/RN.md`, `docs/AUDITORIA.md`, `README.md` | Docs sincronizados; faltan `.env.example`, `scripts/db-reset.sh`, `docs/HITO0.md` |
+| 8 | Debería corregirse | Pruebas de concurrencia documentadas como rotas (`EncargosTest:509`, `CajasTest:209`) y `'modalidad' => 'encargo'` en fixtures | `tests/Encargos/EncargosTest.php`, `tests/Cajas/CajasTest.php`, `tests/Transversal/IntegridadYFormatoTest.php` | Omitido (sin ejecución de pruebas) |
+| 9 | Opcional | Reportes sin `properties` en OpenAPI, falta `operationId` en `auth.yaml`/`usuarios.yaml` y esquema `Dinero` permite negativos en entradas `>= 0` | `public/swagger/paths/reportes.yaml`, `auth.yaml`, `usuarios.yaml`, `comunes.yaml`, `productos.yaml`, `stock.yaml` | Aplicado (`license.url` en `openapi.yaml` pendiente de URL oficial) |
+| 10 | Opcional | `Vary: Origin` solo se emite cuando el origen coincide en `public/index.php` | `public/index.php` | Aplicado |
+
+### Orden de ejecución
+1. **Fase 1 (Punto 1):** Restringir `EncargoEstadoCambiar.estado` a `[listo, cancelado]` en `encargos.yaml`, eliminar la transición `'reclamado'` de `EncargosService::cambiarEstado()` y añadir prueba de regresión en `EncargosTest.php`.
+2. **Fase 2 (Contrato y filtros 2–3):** Alinear `OPERACION_INVALIDA` y validar filtros de `GET /productos` con sus pruebas.
+3. **Fase 3 (Humo HTTP y pruebas 4, 5, 8):** Corregir pruebas de concurrencia, añadir prueba HTTP contra `public/index.php` y verificar HTTPS en hosting/`.htaccess`.
+4. **Fase 4 (Documentación y OpenAPI 6, 7, 9, 10):** Actualizar `docs/` y `README.md`, completar esquemas/metadatos OpenAPI y ajustar `Vary: Origin`.

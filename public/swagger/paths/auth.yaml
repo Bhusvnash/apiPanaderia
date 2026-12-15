@@ -2,6 +2,7 @@
   post:
     tags:
       - Auth
+    operationId: iniciarSesion
     summary: Iniciar sesión
     description: Autentica al usuario con nombre de usuario y contraseña. Público (no requiere token).
     security: []
@@ -80,6 +81,7 @@
   get:
     tags:
       - Auth
+    operationId: obtenerSesionActual
     summary: Consultar sesión actual
     description: "Devuelve el usuario autenticado leído desde la base de datos (RN-03). Roles permitidos: administrador, empleado, panadero."
     security:

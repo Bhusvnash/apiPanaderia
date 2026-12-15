@@ -16,10 +16,10 @@ $corsOrigin = (string) Env::get('CORS_ORIGIN', '');
 $originPeticion = $_SERVER['HTTP_ORIGIN'] ?? '';
 
 if ($corsOrigin !== '' && $corsOrigin !== '*') {
+    header('Vary: Origin');
     $origenesPermitidos = array_map('trim', explode(',', $corsOrigin));
     if (is_string($originPeticion) && in_array($originPeticion, $origenesPermitidos, true)) {
         header('Access-Control-Allow-Origin: ' . $originPeticion);
-        header('Vary: Origin');
         header('Access-Control-Allow-Credentials: true');
     }
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, OPTIONS');

@@ -5,7 +5,7 @@ Catálogo único y numerado. Sustituye a las RM-01 a RM-12 del Borrador 0.4 y a 
 Convenciones:
 
 - **Origen**: dónde nació la regla (`RM` = Borrador 0.4 sección 7, `B-n` = Anexo B, `Nuevo` = derivada o añadida en esta entrega).
-- **Estado**: `Congelada` (decidida), `Propuesta` (la redacto yo y necesita tu aceptación; ver `init.md` sección 7).
+- **Estado**: `Congelada` (decidida), `Implementada` (adoptada en código y pruebas).
 - **Error**: código HTTP y `codigo` de la respuesta de error.
 
 ---
@@ -18,11 +18,11 @@ Origen: Nuevo · Estado: Congelada · Error: 401 `CREDENCIALES_INVALIDAS`
 
 ### RN-02 · Token JWT
 HS256, secreto en variable de entorno (mínimo 32 caracteres aleatorios), claims `sub` (id), `rol`, `iat`, `exp`. Vigencia de 8 horas. Se envía como `Authorization: Bearer <token>`.
-Origen: Nuevo · Estado: Propuesta (la vigencia es un valor por defecto) · Error: 401 `TOKEN_INVALIDO` / `TOKEN_VENCIDO`
+Origen: Nuevo · Estado: Implementada (la vigencia es un valor por defecto) · Error: 401 `TOKEN_INVALIDO` / `TOKEN_VENCIDO`
 
 ### RN-03 · El rol y el estado se leen de la base, no del token
 En cada petición protegida se consulta el usuario por `sub`. Si está inactivo o no existe, 401. El rol que cuenta es el de la base. Así desactivar a alguien surte efecto de inmediato y no cuando venza su token.
-Origen: Nuevo · Estado: Propuesta · Error: 401 `USUARIO_INACTIVO`
+Origen: Nuevo · Estado: Implementada · Error: 401 `USUARIO_INACTIVO`
 
 ### RN-04 · Permisos por rol
 Se aplica la matriz del Borrador 0.4, sección 5. Sin token válido: 401. Con token pero sin permiso: 403. La verificación ocurre antes de cualquier lectura o escritura.
@@ -34,7 +34,7 @@ Origen: B-14 y Nuevo · Estado: Congelada (el mínimo de 8 y la no edición del 
 
 ### RN-06 · Siempre queda un administrador activo
 No se puede desactivar ni cambiar de rol al último administrador activo.
-Origen: Nuevo · Estado: Propuesta · Error: 409 `ULTIMO_ADMINISTRADOR`
+Origen: Nuevo · Estado: Implementada · Error: 409 `ULTIMO_ADMINISTRADOR`
 
 ---
 
@@ -81,7 +81,7 @@ Origen: RM-04 · Estado: Congelada
 
 ### RN-15 · Cantidades
 Mayor que cero. Para unidad `und` debe ser entera; solo `kg` y `lb` admiten decimales (hasta 3). Debe haber al menos una línea y el mismo producto no se repite en la misma venta.
-Origen: B-7, B-8 y Nuevo · Estado: Propuesta · Error: 422 `CANTIDAD_INVALIDA`
+Origen: B-7, B-8 y Nuevo · Estado: Implementada · Error: 422 `CANTIDAD_INVALIDA`
 
 ### RN-16 · Pagos
 La suma de `monto` de los pagos debe igualar exactamente el `total`; el pago parcial se rechaza; el pago mixto se permite. Cada pago lleva método (`efectivo`, `bre_b`, `nequi`, `daviplata`), `monto` mayor que cero, usuario que lo registra y `referencia` opcional. Solo el efectivo usa `recibido` (debe ser mayor o igual que `monto`) y `vuelto` = `recibido − monto`. En los demás métodos `recibido` es nulo y `vuelto` es 0. Una referencia no es obligatoria ni se valida contra la plataforma.
@@ -98,7 +98,7 @@ Origen: RM-06, B-10 · Estado: Congelada · Error: 403 `SIN_PERMISO`, 409 `VENTA
 
 ### RN-19 · Anulación y stock (corrige un hueco de RM-06)
 Anular devuelve el stock de los productos con `tipo_control = stock` mediante movimientos `anulacion` positivos. **Excepción propuesta:** si el producto es preparado (`es_preparado = 1`) y la venta es de un día anterior al actual, no se devuelve su stock, porque ya fue reiniciado y devolverlo crearía pan o fritos que no existen. Los productos no preparados siempre se devuelven. Una venta de encargo (RN-29) nunca devuelve stock porque nunca lo descontó.
-Origen: RM-06, B-1 · Estado: Propuesta
+Origen: RM-06, B-1 · Estado: Implementada
 
 ---
 
@@ -114,7 +114,7 @@ Origen: ronda 2 (decisión del usuario), B-8 corregida · Estado: Congelada · E
 
 ### RN-22 · Dos formas de control
 `stock` y `es_preparado` no se editan con `PUT /productos`; el stock solo cambia por ingresos, ajustes, ventas, anulaciones y reinicios. Los ingresos y ajustes solo aplican a productos con `tipo_control = stock`. Un producto con `tipo_control = estado` solo cambia su campo `disponible`; no tiene alerta de stock bajo.
-Origen: B-7 y Nuevo · Estado: Propuesta · Error: 422 `PRODUCTO_SIN_STOCK`
+Origen: B-7 y Nuevo · Estado: Implementada · Error: 422 `PRODUCTO_SIN_STOCK`
 
 ### RN-23 · Ingreso de stock
 Un ingreso (`proveedor` o `tanda`) suma la cantidad (entero mayor que cero) al stock y deja un movimiento `ingreso`. `costo_unitario`, `proveedor` y `fecha_vencimiento` son opcionales e informativos: no bloquean ventas, no descuentan lotes y no alimentan reportes. El pago al proveedor no sale de caja.
@@ -158,7 +158,7 @@ Origen: RM-09, B-2 (opción A) · Estado: Congelada · Error: 409 `CAJA_CERRADA`
 
 ### RN-30 · Encargo con saldo cero
 Si `precio_total − abono = 0`, reclamar no exige pagos: la venta nace pagada, con total 0 y sin filas en `pagos` (la tabla exige monto mayor que cero). Sigue exigiendo caja abierta.
-Origen: Nuevo · Estado: Propuesta
+Origen: Nuevo · Estado: Implementada
 
 ### RN-31 · Cancelar un encargo
 Desde `en_espera` o `listo`, por administrador o empleado. No toca caja ni stock.
@@ -166,7 +166,7 @@ Origen: RM-09 · Estado: Congelada
 
 ### RN-37 · Anular la venta de un encargo lo libera
 Al anular una venta con `encargo_id`, en la misma transacción el encargo vuelve de `reclamado` a `listo`, de modo que pueda reclamarse otra vez y cobrarse el saldo. Sin esta regla el encargo quedaría `reclamado` para siempre sin una venta vigente que lo respalde, y su valor desaparecería de los reportes sin remedio. La base ya permite la segunda venta (UNIQUE condicionado a que la anterior no esté anulada).
-Origen: Nuevo · Estado: Propuesta · Error: ninguno (efecto automático)
+Origen: Nuevo · Estado: Implementada · Error: ninguno (efecto automático)
 
 ---
 
@@ -178,11 +178,11 @@ Origen: RM-12, B-2 · Estado: Congelada
 
 ### RN-33 · Ventas por período
 `GET /reportes/ventas?periodo=semana|mes&fecha=AAAA-MM-DD`. La fecha es opcional (por defecto hoy, hora local) y selecciona el período que la contiene. Semana de lunes a domingo; mes calendario. La respuesta trae el total del período, el desglose por día y el desglose por método de pago.
-Origen: Nuevo (el Borrador 0.4 no define qué es «por semana») · Estado: Propuesta
+Origen: Nuevo (el Borrador 0.4 no define qué es «por semana») · Estado: Implementada
 
 ### RN-34 · Producto más vendido
 `GET /reportes/producto-mas-vendido?periodo=semana|mes&fecha=...&limite=5`. Agrupa por producto base (RN-21), ordena por unidades vendidas y devuelve también el valor vendido. Las unidades `kg` y `lb` no se suman con `und`: la respuesta incluye la unidad y el ranking se hace dentro de cada unidad. Los encargos distorsionan el ranking (siempre cuentan 1); se acepta como limitación.
-Origen: Nuevo · Estado: Propuesta
+Origen: Nuevo · Estado: Implementada
 
 ---
 
