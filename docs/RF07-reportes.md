@@ -8,9 +8,9 @@ Módulo: `src/Modules/Reportes`. Reglas: RN-26, RN-32, RN-33, RN-34, RN-35. Solo
   ```json
   {
     "periodo": "semana", "desde": "2026-11-23", "hasta": "2026-11-29",
-    "total": 1250000, "cantidad_ventas": 84,
-    "por_dia": [ { "fecha": "2026-11-23", "total": 180000, "ventas": 12 } ],
-    "por_metodo": [ { "metodo": "efectivo", "total": 700000 } ]
+    "total": "1250000.00", "cantidad_ventas": 84,
+    "por_dia": [ { "fecha": "2026-11-23", "total": "180000.00", "ventas": 12 } ],
+    "por_metodo": [ { "metodo": "efectivo", "total": "700000.00" } ]
   }
   ```
 - Considera solo ventas pagadas; las de encargo aportan el saldo (RN-32).

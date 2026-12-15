@@ -10,7 +10,6 @@ final class HttpError extends \RuntimeException
     private string $codigo;
     /** @var array<string, mixed> */
     private array $detalles;
-
     /**
      * @param array<string, mixed> $detalles
      */

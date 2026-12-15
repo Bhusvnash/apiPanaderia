@@ -26,6 +26,11 @@ components:
       pattern: '^-?\d+(\.\d{1,2})?$'
       example: '45000.00'
       description: Importe monetario en formato decimal string (sin float).
+    DineroNoNegativo:
+      type: string
+      pattern: '^\d+(\.\d{1,2})?$'
+      example: '45000.00'
+      description: Importe monetario no negativo en formato decimal string (sin float).
     Cantidad:
       type: string
       pattern: '^\d+(\.\d{1,3})?$'

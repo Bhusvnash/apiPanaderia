@@ -39,19 +39,20 @@ final class ProductosService
      * @param array<int> $ids
      * @return array<int, array<string, mixed>>
      */
-    public function obtenerVarios(array $ids): array
+    public function obtenerVarios(array $ids, bool $bloquear = false): array
     {
-        if ($ids === []) {
+        $idsUnicos = array_values(array_unique(array_filter(
+            array_map('intval', $ids),
+            static fn(int $id): bool => $id > 0
+        )));
+        if ($idsUnicos === []) {
             return [];
         }
 
-        $repo = $this->repo();
+        $filas = $this->repo()->buscarVariosPorIds($idsUnicos, $bloquear);
         $resultado = [];
-        foreach ($ids as $id) {
-            $fila = $repo->buscarPorId($id);
-            if ($fila !== null) {
-                $resultado[(int) $fila['id']] = $this->formatear($fila);
-            }
+        foreach ($filas as $fila) {
+            $resultado[(int) $fila['id']] = $this->formatear($fila);
         }
 
         return $resultado;
@@ -212,8 +213,8 @@ final class ProductosService
     private function reglasActualizar(): array
     {
         return [
-            'nombre'           => ['tipo' => 'string', 'max' => 100],
-            'categoria'        => ['tipo' => 'string', 'max' => 40],
+            'nombre'           => ['tipo' => 'string', 'min' => 1, 'max' => 100],
+            'categoria'        => ['tipo' => 'string', 'min' => 1, 'max' => 40],
             'precio'           => ['tipo' => 'dinero', 'min' => '0'],
             'modalidad'        => ['tipo' => 'enum', 'valores' => ['mesa', 'llevar', 'ambas']],
             'umbral_alerta'    => ['tipo' => 'int', 'nullable' => true, 'min' => 0],
@@ -342,41 +343,62 @@ final class ProductosService
     private function extraerFiltros(Request $request): array
     {
         $filtros = [];
+        $errores = [];
 
         $categoria = $request->query('categoria');
         if ($categoria !== null && $categoria !== '') {
-            $filtros['categoria'] = (string) $categoria;
+            if (!is_string($categoria) || mb_strlen($categoria, 'UTF-8') > 40) {
+                $errores['categoria'] = 'No puede superar 40 caracteres.';
+            } else {
+                $filtros['categoria'] = $categoria;
+            }
         }
 
         $modalidad = $request->query('modalidad');
-        if ($modalidad !== null && in_array($modalidad, ['mesa', 'llevar', 'ambas'], true)) {
-            $filtros['modalidad'] = $modalidad;
+        if ($modalidad !== null && $modalidad !== '') {
+            if (!is_string($modalidad) || !in_array($modalidad, ['mesa', 'llevar', 'ambas'], true)) {
+                $errores['modalidad'] = 'Valor inválido. Permitidos: mesa, llevar, ambas.';
+            } else {
+                $filtros['modalidad'] = $modalidad;
+            }
         }
 
         $q = $request->query('q');
-        if ($q !== null && trim((string) $q) !== '') {
-            $filtros['q'] = trim((string) $q);
+        if ($q !== null) {
+            if (!is_string($q)) {
+                $errores['q'] = 'Debe ser una cadena de texto.';
+            } elseif (trim($q) !== '') {
+                $filtros['q'] = trim($q);
+            }
         }
 
         $activoRaw = $request->query('activo');
-        if ($activoRaw !== null) {
-            $filtros['activo'] = (int) $activoRaw;
+        if ($activoRaw !== null && $activoRaw !== '') {
+            if ($activoRaw === 1 || $activoRaw === '1' || $activoRaw === true) {
+                $filtros['activo'] = 1;
+            } elseif ($activoRaw === 0 || $activoRaw === '0' || $activoRaw === false) {
+                $filtros['activo'] = 0;
+            } else {
+                $errores['activo'] = 'Debe ser 0 o 1.';
+            }
         }
 
         // Filtro mesa: 0 → llevar/ambas ; 1-5 → mesa/ambas ; fuera de rango → 422
         $mesaRaw = $request->query('mesa');
-        if ($mesaRaw !== null) {
-            if (!is_numeric($mesaRaw)) {
-                throw new HttpError(422, 'VALIDACION', 'El parámetro mesa debe ser un número entre 0 y 5.');
+        if ($mesaRaw !== null && $mesaRaw !== '') {
+            $mesaStr = is_int($mesaRaw) || is_string($mesaRaw) ? (string) $mesaRaw : '';
+            if (preg_match('/^[0-5]$/', $mesaStr) !== 1) {
+                $errores['mesa'] = 'Debe ser un entero entre 0 y 5.';
+            } else {
+                $mesa = (int) $mesaStr;
+                $filtros['_modalidades_mesa'] = $mesa === 0
+                    ? ['llevar', 'ambas']
+                    : ['mesa', 'ambas'];
             }
-            $mesa = (int) $mesaRaw;
-            if ($mesa < 0 || $mesa > 5) {
-                throw new HttpError(422, 'VALIDACION', 'El parámetro mesa debe estar entre 0 y 5.');
-            }
+        }
 
-            $filtros['_modalidades_mesa'] = $mesa === 0
-                ? ['llevar', 'ambas']
-                : ['mesa', 'ambas'];
+        if ($errores !== []) {
+            throw new HttpError(422, 'VALIDACION', 'Filtros de consulta inválidos.', $errores);
         }
 
         return $filtros;

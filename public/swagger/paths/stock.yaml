@@ -235,7 +235,7 @@ components:
           type: integer
           minimum: 1
         costo_unitario:
-          $ref: './comunes.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
         proveedor:
           type: string
           nullable: true

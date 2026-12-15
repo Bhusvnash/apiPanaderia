@@ -206,12 +206,17 @@ PHP;
         $statuses = array_map(static fn(array $r): int => (int) ($r['json']['status'] ?? 0), $resultados);
         sort($statuses);
 
-        $this->assertSame([201, 409], $statuses);
+        $this->assertSame(201, $statuses[0]);
+        $this->assertContains($statuses[1], [409, 503]);
 
         $errores = array_values(array_filter(
             array_map(static fn(array $r): ?string => $r['json']['codigo'] ?? null, $resultados)
         ));
-        $this->assertSame(['CAJA_YA_ABIERTA'], $errores);
+        $this->assertCount(1, $errores);
+        $this->assertContains($errores[0], ['CAJA_YA_ABIERTA', 'REINTENTAR']);
+
+        $abiertas = (int) $this->pdo()->query("SELECT COUNT(*) FROM cajas WHERE estado = 'abierta'")->fetchColumn();
+        $this->assertSame(1, $abiertas);
     }
 
     // =========================================================================

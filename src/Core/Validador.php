@@ -65,6 +65,24 @@ final class Validador
     }
 
     /**
+     * Valida que una cadena tenga formato exacto AAAA-MM-DD y exista en el calendario.
+     */
+    public static function esFechaValida(string $fecha): bool
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
+            return false;
+        }
+
+        $dt = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            $fecha,
+            new \DateTimeZone('America/Bogota')
+        );
+
+        return $dt !== false && $dt->format('Y-m-d') === $fecha;
+    }
+
+    /**
      * @param array<string, mixed> $regla
      * @return array{error: ?string, valor: mixed}
      */
@@ -176,33 +194,23 @@ final class Validador
             : ($tipo === 'cantidad' ? 3 : 2);
 
         try {
-            $normalizado = $tipo === 'cantidad'
+            $normalizado = ($tipo === 'cantidad' || $maxDec !== 2)
                 ? Dinero::cantidad($valor, $maxDec)
                 : Dinero::normalizar($valor);
         } catch (HttpError | \InvalidArgumentException $e) {
             return ['error' => $e->getMessage(), 'valor' => null];
         }
 
-        if (isset($regla['min'])) {
-            $minStr = $tipo === 'cantidad'
-                ? Dinero::cantidad($regla['min'], $maxDec)
-                : Dinero::normalizar($regla['min']);
-            if (bccomp($normalizado, $minStr, $maxDec) < 0) {
-                return ['error' => 'Debe ser mayor o igual a ' . $regla['min'] . '.', 'valor' => null];
-            }
+        if (isset($regla['min']) && Dinero::comparar($normalizado, $regla['min'], $maxDec) < 0) {
+            return ['error' => 'Debe ser mayor o igual a ' . $regla['min'] . '.', 'valor' => null];
         }
 
-        if (!empty($regla['mayor_que_cero']) && bccomp($normalizado, '0', $maxDec) <= 0) {
+        if (!empty($regla['mayor_que_cero']) && Dinero::comparar($normalizado, '0', $maxDec) <= 0) {
             return ['error' => 'Debe ser mayor que cero.', 'valor' => null];
         }
 
-        if (isset($regla['max'])) {
-            $maxStr = $tipo === 'cantidad'
-                ? Dinero::cantidad($regla['max'], $maxDec)
-                : Dinero::normalizar($regla['max']);
-            if (bccomp($normalizado, $maxStr, $maxDec) > 0) {
-                return ['error' => 'Debe ser menor o igual a ' . $regla['max'] . '.', 'valor' => null];
-            }
+        if (isset($regla['max']) && Dinero::comparar($normalizado, $regla['max'], $maxDec) > 0) {
+            return ['error' => 'Debe ser menor o igual a ' . $regla['max'] . '.', 'valor' => null];
         }
 
         return ['error' => null, 'valor' => $normalizado];

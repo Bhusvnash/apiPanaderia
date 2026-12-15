@@ -43,7 +43,7 @@ final class EncargosTest extends TestCase
             'nombre'       => 'Torta_' . uniqid('', true),
             'tipo_control' => 'estado',
             'precio'       => '80000.00',
-            'modalidad'    => 'encargo',
+            'modalidad'    => 'ambas',
         ]);
 
         $datos = array_merge([
@@ -364,6 +364,18 @@ final class EncargosTest extends TestCase
         $this->assertSame('TRANSICION_INVALIDA', $res['body']['error']['codigo']);
     }
 
+    public function test_patch_estado_a_reclamado_da_409_transicion_invalida(): void
+    {
+        $encargo = $this->crearEncargo();
+
+        $res = Api::llamar('PATCH', '/encargos/' . $encargo['id'] . '/estado', ['estado' => 'reclamado'], $this->tokenAdmin);
+        $this->assertSame(409, $res['status']);
+        $this->assertSame('TRANSICION_INVALIDA', $res['body']['error']['codigo']);
+
+        $actual = Api::llamar('GET', '/encargos/' . $encargo['id'], [], $this->tokenAdmin);
+        $this->assertSame('en_espera', $actual['body']['data']['estado']);
+    }
+
     // =========================================================================
     // RF-06.5 · Reclamar encargo (RN-29, 30)
     // =========================================================================
@@ -551,5 +563,27 @@ PHP);
         // El encargo debe seguir en_espera.
         $resEncargo = Api::llamar('GET', '/encargos/' . $encargo['id'], [], $this->tokenAdmin);
         $this->assertSame('en_espera', $resEncargo['body']['data']['estado']);
+    }
+
+    public function test_fecha_inexistente_en_entrega_da_422_y_no_500(): void
+    {
+        $prodId = Fixtures::crearProducto([
+            'nombre'       => 'Torta Fecha Inválida',
+            'tipo_control' => 'estado',
+            'precio'       => '50000.00',
+            'modalidad'    => 'ambas',
+        ]);
+
+        $res = Api::llamar('POST', '/encargos', [
+            'nombre_cliente' => 'Cliente Fecha Mala',
+            'producto_id'    => $prodId,
+            'entrega_en'     => '2027-02-31 10:00:00',
+            'precio_total'   => 50000,
+            'abono'          => 0,
+        ], $this->tokenAdmin);
+
+        $this->assertSame(422, $res['status']);
+        $this->assertSame('VALIDACION', $res['body']['error']['codigo']);
+        $this->assertArrayHasKey('entrega_en', $res['body']['error']['detalles']);
     }
 }

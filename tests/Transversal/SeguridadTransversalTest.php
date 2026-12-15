@@ -48,7 +48,6 @@ final class SeguridadTransversalTest extends TestCase
 
         $ref = new \ReflectionClass($router);
         $prop = $ref->getProperty('rutas');
-        $prop->setAccessible(true);
 
         /** @var array<int, array{metodo: string, ruta: string, acceso: null|string|array<int, string>}> $rutas */
         $rutas = $prop->getValue($router);

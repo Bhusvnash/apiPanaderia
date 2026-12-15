@@ -8,6 +8,7 @@ use App\Core\Contenedor;
 use App\Core\Dinero;
 use App\Core\HttpError;
 use App\Core\Request;
+use App\Core\Validador;
 
 final class ReportesService
 {
@@ -128,7 +129,7 @@ final class ReportesService
 
         if ($fechaParam === null || $fechaParam === '') {
             $fecha = new \DateTimeImmutable('today', $tz);
-        } elseif (!is_string($fechaParam) || !self::esFechaValida($fechaParam)) {
+        } elseif (!is_string($fechaParam) || !Validador::esFechaValida($fechaParam)) {
             $errores['fecha'] = 'Debe tener formato AAAA-MM-DD válido.';
             $fecha = new \DateTimeImmutable('today', $tz);
         } else {
@@ -175,16 +176,6 @@ final class ReportesService
         }
 
         return $limite;
-    }
-
-    private static function esFechaValida(string $fecha): bool
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
-            return false;
-        }
-
-        $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha, new \DateTimeZone(self::ZONA_COLOMBIA));
-        return $dt !== false && $dt->format('Y-m-d') === $fecha;
     }
 
     private function repo(): ReportesRepository

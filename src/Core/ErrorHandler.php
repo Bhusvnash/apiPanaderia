@@ -13,7 +13,7 @@ final class ErrorHandler
         return match ($codigoDriver) {
             1062 => new HttpError(409, 'DUPLICADO', 'El registro ya existe.'),
             1451, 1452 => new HttpError(409, 'REFERENCIA_INVALIDA', 'Referencia inválida o registro en uso.'),
-            1213, 1205 => new HttpError(503, 'REINTENTAR', 'El sistema está ocupado, intente nuevamente.'),
+            1213, 1205, 1020 => new HttpError(503, 'REINTENTAR', 'El sistema está ocupado, intente nuevamente.'),
             default => self::interno($e, $ruta, $usuarioId),
         };
     }

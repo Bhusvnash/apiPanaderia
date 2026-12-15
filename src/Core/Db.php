@@ -13,13 +13,11 @@ final class Db
         if (self::$pdo !== null) {
             return self::$pdo;
         }
-
         $host = (string) Env::get('DB_HOST', '127.0.0.1');
         $port = (string) Env::get('DB_PORT', '3306');
         $dbname = (string) Env::get('DB_NAME', 'panaderia');
         $user = (string) Env::get('DB_USER', 'root');
         $pass = (string) Env::get('DB_PASS', '');
-
         $dsn = "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4";
 
         $pdo = new \PDO($dsn, $user, $pass, [

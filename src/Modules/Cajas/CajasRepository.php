@@ -54,9 +54,9 @@ final class CajasRepository
     public function contarAbiertasHoy(): int
     {
         $pdo = Db::conectar();
-        // La conexión fija time_zone = '-05:00' (RN-35), por lo que CURDATE() y DATE(abierta_en) están en hora de Colombia.
+        // La conexión fija time_zone = '-05:00' (RN-35), por lo que CURDATE() y abierta_en están en hora de Colombia.
         $stmt = $pdo->query(
-            'SELECT COUNT(*) FROM cajas WHERE DATE(abierta_en) = CURDATE()'
+            'SELECT COUNT(*) FROM cajas WHERE abierta_en >= CURDATE() AND abierta_en < CURDATE() + INTERVAL 1 DAY'
         );
 
         return $stmt === false ? 0 : (int) $stmt->fetchColumn();

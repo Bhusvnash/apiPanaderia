@@ -56,7 +56,6 @@ final class Jwt
             throw new HttpError(401, 'TOKEN_INVALIDO', 'Token inválido.');
         }
 
-        self::validarCabeceraHs256($token);
         $secreto = self::obtenerSecreto();
 
         try {
@@ -75,29 +74,6 @@ final class Jwt
         return $claims;
     }
 
-    private static function validarCabeceraHs256(string $token): void
-    {
-        $partes = explode('.', $token);
-        if (count($partes) !== 3) {
-            throw new HttpError(401, 'TOKEN_INVALIDO', 'Token inválido.');
-        }
-
-        $headerJson = self::base64UrlDecode($partes[0]);
-        if ($headerJson === null) {
-            throw new HttpError(401, 'TOKEN_INVALIDO', 'Token inválido.');
-        }
-
-        try {
-            $header = json_decode($headerJson, true, 16, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            throw new HttpError(401, 'TOKEN_INVALIDO', 'Token inválido.');
-        }
-
-        if (!is_array($header) || ($header['alg'] ?? null) !== self::ALGORITMO) {
-            throw new HttpError(401, 'TOKEN_INVALIDO', 'Token inválido.');
-        }
-    }
-
     private static function obtenerSecreto(): string
     {
         $secreto = Env::requerir('JWT_SECRET');
@@ -106,16 +82,5 @@ final class Jwt
         }
 
         return $secreto;
-    }
-
-    private static function base64UrlDecode(string $datos): ?string
-    {
-        $resto = strlen($datos) % 4;
-        if ($resto > 0) {
-            $datos .= str_repeat('=', 4 - $resto);
-        }
-
-        $decodificado = base64_decode(strtr($datos, '-_', '+/'), true);
-        return $decodificado === false ? null : $decodificado;
     }
 }

@@ -24,6 +24,18 @@ final class EncargosService
     // =========================================================================
 
     /**
+     * Bloquea el encargo antes de bloquear la venta al anular (orden encargo -> venta).
+     */
+    public function bloquearParaAnulacion(int $encargoId): void
+    {
+        if (!Db::enTransaccion()) {
+            throw new \RuntimeException('bloquearParaAnulacion debe ejecutarse dentro de una transacción.');
+        }
+
+        $this->repo()->buscarPorId($encargoId, true);
+    }
+
+    /**
      * Libera un encargo reclamado volviendo a 'listo' cuando su venta se anula (RN-37).
      * Debe ejecutarse dentro de una transacción abierta por el llamador.
      */
@@ -33,7 +45,7 @@ final class EncargosService
             throw new \RuntimeException('liberarPorAnulacion debe ejecutarse dentro de una transacción.');
         }
 
-        $fila = $this->repo()->buscarPorId($encargoId);
+        $fila = $this->repo()->buscarPorId($encargoId, true);
         if ($fila === null) {
             throw new \RuntimeException("Encargo {$encargoId} no encontrado.");
         }
@@ -69,7 +81,7 @@ final class EncargosService
         ]);
 
         // Validar que entrega_en sea una fecha/hora futura en zona Colombia.
-        $this->validarFechaFutura((string) $validado['entrega_en']);
+        $entregaEn = $this->validarFechaFutura((string) $validado['entrega_en']);
 
         $precioTotal = Dinero::normalizar((string) $validado['precio_total']);
         $abono       = Dinero::normalizar((string) $validado['abono']);
@@ -89,7 +101,7 @@ final class EncargosService
             'telefono'       => isset($validado['telefono']) ? (string) $validado['telefono'] : null,
             'producto_id'    => (int) $validado['producto_id'],
             'nota'           => isset($validado['nota']) ? (string) $validado['nota'] : null,
-            'entrega_en'     => (string) $validado['entrega_en'],
+            'entrega_en'     => $entregaEn,
             'precio_total'   => $precioTotal,
             'abono'          => $abono,
         ];
@@ -150,11 +162,10 @@ final class EncargosService
 
         $estadoNuevo = (string) $validado['estado'];
 
-        // Tabla de transiciones RN-27.
+        // Tabla de transiciones RN-27 (reclamar solo vía POST /encargos/{id}/reclamar).
         $transiciones = [
             'listo'    => ['desde' => ['en_espera'],          'roles' => ['administrador', 'panadero']],
             'cancelado'=> ['desde' => ['en_espera', 'listo'], 'roles' => ['administrador', 'empleado']],
-            'reclamado'=> ['desde' => ['en_espera', 'listo'], 'roles' => ['administrador', 'empleado']],
         ];
 
         if (!array_key_exists($estadoNuevo, $transiciones)) {
@@ -168,18 +179,20 @@ final class EncargosService
             throw new HttpError(403, 'SIN_PERMISO', 'No tiene permiso para realizar esta transición.');
         }
 
-        $fila = $this->repo()->buscarPorId($id);
-        if ($fila === null) {
-            throw new HttpError(404, 'NO_ENCONTRADO', 'Encargo no encontrado.');
-        }
+        Db::transaccion(function () use ($id, $estadoNuevo, $regla): void {
+            $fila = $this->repo()->buscarPorId($id, true);
+            if ($fila === null) {
+                throw new HttpError(404, 'NO_ENCONTRADO', 'Encargo no encontrado.');
+            }
 
-        $estadoActual = (string) $fila['estado'];
+            $estadoActual = (string) $fila['estado'];
 
-        if (!in_array($estadoActual, $regla['desde'], true)) {
-            throw new HttpError(409, 'TRANSICION_INVALIDA', "No se puede cambiar de '{$estadoActual}' a '{$estadoNuevo}'.");
-        }
+            if (!in_array($estadoActual, $regla['desde'], true)) {
+                throw new HttpError(409, 'TRANSICION_INVALIDA', "No se puede cambiar de '{$estadoActual}' a '{$estadoNuevo}'.");
+            }
 
-        $this->repo()->actualizarEstado($id, $estadoNuevo);
+            $this->repo()->actualizarEstado($id, $estadoNuevo);
+        });
 
         $filaActualizada = $this->repo()->buscarPorId($id);
         if ($filaActualizada === null) {
@@ -193,10 +206,9 @@ final class EncargosService
      * RF-06.5 · Reclama un encargo: crea la venta del saldo en una transacción con bloqueo.
      *
      * @param array<string, mixed> $datos
-     * @param array<string, mixed> $usuario  Datos del usuario autenticado (con 'id' y 'rol').
      * @return array<string, mixed>
      */
-    public function reclamar(int $id, array $datos, int $usuarioId, array $usuario): array
+    public function reclamar(int $id, array $datos, int $usuarioId): array
     {
         $validado = Validador::validar($datos, [
             'pagos' => ['tipo' => 'lista', 'nullable' => true],
@@ -208,6 +220,9 @@ final class EncargosService
         }
 
         return Db::transaccion(function () use ($id, $pagos, $usuarioId): array {
+            // Orden de bloqueos: caja -> encargo -> venta (rules.md §6, RN-07).
+            $caja = $this->cajas()->cajaAbiertaOFallar(true);
+
             // Bloquear el encargo para evitar reclamos simultáneos (RN-17).
             $fila = $this->repo()->buscarPorId($id, true);
             if ($fila === null) {
@@ -218,9 +233,6 @@ final class EncargosService
             if (!in_array($estadoActual, ['en_espera', 'listo'], true)) {
                 throw new HttpError(409, 'TRANSICION_INVALIDA', "No se puede reclamar un encargo en estado '{$estadoActual}'.");
             }
-
-            // Verificar caja abierta (RN-07).
-            $caja = $this->cajas()->cajaAbiertaOFallar(false);
 
             // Calcular saldo (precio_total - abono).
             $precioTotal = Dinero::normalizar((string) $fila['precio_total']);
@@ -314,7 +326,7 @@ final class EncargosService
         foreach (['desde', 'hasta'] as $campoFecha) {
             $valor = $request->query($campoFecha);
             if ($valor !== null && $valor !== '') {
-                if (!is_string($valor) || !self::esFechaValida($valor)) {
+                if (!is_string($valor) || !Validador::esFechaValida($valor)) {
                     $errores[$campoFecha] = 'Debe tener formato AAAA-MM-DD válido.';
                 } else {
                     $filtros[$campoFecha] = $valor;
@@ -330,42 +342,34 @@ final class EncargosService
     }
 
     /**
-     * Valida que entrega_en sea una fecha/hora futura (zona America/Bogota).
+     * Valida que entrega_en sea una fecha/hora válida y futura (zona America/Bogota).
      */
-    private function validarFechaFutura(string $valor): void
+    private function validarFechaFutura(string $valor): string
     {
-        // Intentar parsear como datetime.
+        $tz = new \DateTimeZone('America/Bogota');
         $formatos = ['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d'];
         $dt = null;
         foreach ($formatos as $fmt) {
-            $dt = \DateTimeImmutable::createFromFormat($fmt, $valor, new \DateTimeZone('America/Bogota'));
-            if ($dt !== false) {
+            $candidato = \DateTimeImmutable::createFromFormat('!' . $fmt, $valor, $tz);
+            if ($candidato !== false && $candidato->format($fmt) === $valor) {
+                $dt = $candidato;
                 break;
             }
         }
 
-        if ($dt === false || $dt === null) {
+        if ($dt === null) {
             throw new HttpError(422, 'VALIDACION', 'Datos de entrada inválidos.', [
                 'entrega_en' => 'Debe ser una fecha/hora válida (AAAA-MM-DD HH:MM:SS).',
             ]);
         }
 
-        $ahora = new \DateTimeImmutable('now', new \DateTimeZone('America/Bogota'));
+        $ahora = new \DateTimeImmutable('now', $tz);
         if ($dt <= $ahora) {
             throw new HttpError(422, 'VALIDACION', 'Datos de entrada inválidos.', [
                 'entrega_en' => 'La fecha de entrega debe ser futura.',
             ]);
         }
-    }
 
-    private static function esFechaValida(string $fecha): bool
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
-            return false;
-        }
-
-        $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
-
-        return $dt !== false && $dt->format('Y-m-d') === $fecha;
+        return $dt->format('Y-m-d H:i:s');
     }
 }

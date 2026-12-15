@@ -2,7 +2,6 @@
 -- esquema_panaderia.sql
 -- API REST para panadería, cafetería y pastelería · Proyecto ADSO · SENA
 -- Borrador 0.4 corregido (MVP) · 26 de noviembre de 2026
---
 -- Motor: MySQL 5.7.8+ / 8.0 o MariaDB 10.2.3+ (alwaysData; confirmar versión
 --        en el hito 0). InnoDB · utf8mb4. Probado en MariaDB 10.11.
 --        Usa columnas generadas virtuales con índice UNIQUE (dos reglas de

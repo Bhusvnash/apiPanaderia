@@ -83,7 +83,6 @@ final class Env
             unset($_ENV[$clave]);
             putenv($clave);
         }
-
         self::$clavesCargadas = [];
     }
 
@@ -97,7 +96,6 @@ final class Env
                 return substr($valor, 1, -1);
             }
         }
-
         return $valor;
     }
 }

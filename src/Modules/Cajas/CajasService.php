@@ -232,7 +232,7 @@ final class CajasService
         foreach (['desde', 'hasta'] as $campoFecha) {
             $valor = $request->query($campoFecha);
             if ($valor !== null && $valor !== '') {
-                if (!is_string($valor) || !self::esFechaValida($valor)) {
+                if (!is_string($valor) || !Validador::esFechaValida($valor)) {
                     $errores[$campoFecha] = 'Debe tener formato AAAA-MM-DD válido.';
                 } else {
                     $filtros[$campoFecha] = $valor;
@@ -245,16 +245,6 @@ final class CajasService
         }
 
         return $filtros;
-    }
-
-    private static function esFechaValida(string $fecha): bool
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
-            return false;
-        }
-
-        $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
-        return $dt !== false && $dt->format('Y-m-d') === $fecha;
     }
 
     /**

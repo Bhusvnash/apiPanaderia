@@ -41,7 +41,7 @@ Roles: `administrador`, `empleado`, `panadero` (matriz en `RF01` y en el Borrado
 | Respuestas y errores | Helpers genéricos (`Respuesta`, `HttpError`, `ErrorHandler`) |
 | Documentación | OpenAPI en YAML escrito a mano + Swagger UI estático |
 | JavaScript | Solo del lado del cliente y solo si hace falta |
-| Alcance | 7 módulos y 30 rutas (31 si se aprueba la decisión abierta 1) |
+| Alcance | 8 módulos y 31 rutas |
 
 ## 3. Hosting: alwaysData
 
@@ -177,19 +177,19 @@ Nunca `float`. Los importes son `DECIMAL` en la base y `string` en PHP; los cál
 | 4 | Encargos (RF06) | Registro, estados y reclamo con cobro del saldo |
 | 5 | Reportes y entrega (RF07) | Tres reportes, OpenAPI completo, README con supuestos |
 
-## 7. Decisiones abiertas
+## 7. Decisiones cerradas y abiertas
 
-Ninguna bloquea el hito 0. Las que tienen propuesta están redactadas en `RN.md`; marca cuáles aceptas.
+Las decisiones 1 a 6 ya están implementadas y verificadas en código y esquema. Permanece abierta únicamente la decisión 7:
 
-1. **Quién marca un producto disponible o agotado.** La matriz solo permite editar productos al administrador y al panadero, pero el que sabe que se acabó el pastel es quien está en el mostrador. Propuesta: ruta 31 `PATCH /productos/{id}/disponible` para los tres roles. Sin ella, el empleado no puede hacerlo.
-2. **Anulación de una venta de un día anterior.** Devolver stock de preparados después del reinicio inventa pan que no existe. Propuesta en RN-19.
-3. **Encargo con saldo cero** (abono igual al precio total). Propuesta en RN-30.
-4. **Definición de los reportes** (qué es «por semana», con qué criterio se ordena el más vendido). Propuesta en RN-33 y RN-34.
-5. **Último administrador.** Propuesta en RN-06.
-6. **JWT con librería o propio.** Recomendado `firebase/php-jwt`; uno propio es viable (HS256, `hash_equals`, validar `exp`) pero es la pieza donde un descuido es una falla de seguridad.
-7. **Inicio de sesión sin correo (B-14).** Sigue siendo un supuesto: la tarea original pedía correo y nadie lo ha confirmado con el instructor. Es el único punto donde la entrega puede rechazarse por rúbrica y no por código.
+1. **Quién marca un producto disponible o agotado (Implementada).** Ruta `PATCH /productos/{id}/disponible` habilitada para los tres roles (`RF02`, `ProductosController::patchDisponible`).
+2. **Anulación de una venta de un día anterior (Implementada).** Aplicada `RN-19`: los preparados de días anteriores no devuelven stock.
+3. **Encargo con saldo cero (Implementada).** Aplicada `RN-30`: reclama con venta pagada en 0 sin filas en `pagos`, exigiendo caja abierta.
+4. **Definición de los reportes (Implementada).** Aplicadas `RN-33` y `RN-34` (semana lunes-domingo, mes calendario, ranking por unidad).
+5. **Último administrador (Implementada).** Aplicada `RN-06`: no se desactiva ni cambia de rol al último administrador activo (`409 ULTIMO_ADMINISTRADOR`).
+6. **JWT con librería o propio (Implementada).** Se usa `firebase/php-jwt` (`HS256`, `src/Core/Jwt.php`).
+7. **Inicio de sesión sin correo (B-14 · Abierta).** Sigue siendo un supuesto sin confirmar con el instructor. Es el único punto donde la entrega puede rechazarse por rúbrica y no por código.
 
 ## 8. Notas de verificación
 
-- El script SQL trae tres hashes bcrypt de prueba. Verifica en el hito 1 con `password_verify` que corresponden a las contraseñas documentadas; no lo he podido comprobar.
-- Antes de ejecutar el esquema en alwaysData aplica los cambios de `CAMBIOS-0.4.md` (quitar `ventas.origen` y los comentarios de TiDB).
+- Los tres hashes bcrypt de prueba en `database/esquema_panaderia.sql` ya fueron verificados (`CAMBIOS-0.4.md`, punto 11). Antes de producción deben cambiarse.
+- Los cambios de `CAMBIOS-0.4.md` ya están aplicados en `database/esquema_panaderia.sql`.

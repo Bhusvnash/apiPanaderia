@@ -237,7 +237,27 @@
       '404':
         $ref: './comunes.yaml#/components/responses/NoEncontrado'
       '422':
-        $ref: './comunes.yaml#/components/responses/Validacion'
+        description: "Validación inválida (VALIDACION) o producto controlado por stock (OPERACION_INVALIDA)."
+        content:
+          application/json:
+            schema:
+              $ref: './comunes.yaml#/components/schemas/Error'
+            examples:
+              operacion_invalida:
+                value:
+                  ok: false
+                  error:
+                    codigo: OPERACION_INVALIDA
+                    mensaje: Los productos con control por stock no pueden marcarse disponible manualmente.
+                    detalles: {}
+              validacion:
+                value:
+                  ok: false
+                  error:
+                    codigo: VALIDACION
+                    mensaje: Datos de entrada inválidos.
+                    detalles:
+                      disponible: Este campo es obligatorio.
 
 components:
   schemas:
@@ -254,7 +274,7 @@ components:
           type: string
           example: Panadería
         precio:
-          $ref: './comunes.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
         unidad:
           type: string
           enum: [und, kg, lb]
@@ -298,7 +318,7 @@ components:
           type: string
           maxLength: 40
         precio:
-          $ref: './comunes.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
         unidad:
           type: string
           enum: [und, kg, lb]
@@ -334,7 +354,7 @@ components:
           type: string
           maxLength: 40
         precio:
-          $ref: './comunes.yaml#/components/schemas/Dinero'
+          $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
         modalidad:
           type: string
           enum: [mesa, llevar, ambas]

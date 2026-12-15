@@ -37,6 +37,45 @@
                   example: true
                 data:
                   type: object
+                  required: [periodo, desde, hasta, total, cantidad_ventas, por_dia, por_metodo]
+                  properties:
+                    periodo:
+                      type: string
+                      enum: [semana, mes]
+                    desde:
+                      type: string
+                      format: date
+                    hasta:
+                      type: string
+                      format: date
+                    total:
+                      $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
+                    cantidad_ventas:
+                      type: integer
+                    por_dia:
+                      type: array
+                      items:
+                        type: object
+                        required: [fecha, total, ventas]
+                        properties:
+                          fecha:
+                            type: string
+                            format: date
+                          total:
+                            $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
+                          ventas:
+                            type: integer
+                    por_metodo:
+                      type: array
+                      items:
+                        type: object
+                        required: [metodo, total]
+                        properties:
+                          metodo:
+                            type: string
+                            enum: [efectivo, bre_b, nequi, daviplata]
+                          total:
+                            $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'
             example:
               ok: true
               data:
@@ -105,6 +144,31 @@
                   example: true
                 data:
                   type: object
+                  required: [periodo, desde, hasta, limite, und, kg, lb]
+                  properties:
+                    periodo:
+                      type: string
+                      enum: [semana, mes]
+                    desde:
+                      type: string
+                      format: date
+                    hasta:
+                      type: string
+                      format: date
+                    limite:
+                      type: integer
+                    und:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ProductoMasVendidoItem'
+                    kg:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ProductoMasVendidoItem'
+                    lb:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ProductoMasVendidoItem'
             example:
               ok: true
               data:
@@ -149,6 +213,24 @@
                   example: true
                 data:
                   type: object
+                  required: [items]
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        required: [id, nombre, categoria, stock, umbral_alerta]
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                          categoria:
+                            type: string
+                          stock:
+                            type: integer
+                          umbral_alerta:
+                            type: integer
             example:
               ok: true
               data:
@@ -162,3 +244,18 @@
         $ref: './comunes.yaml#/components/responses/NoAutenticado'
       '403':
         $ref: './comunes.yaml#/components/responses/SinPermiso'
+
+components:
+  schemas:
+    ProductoMasVendidoItem:
+      type: object
+      required: [producto_base_id, nombre, unidades, valor]
+      properties:
+        producto_base_id:
+          type: integer
+        nombre:
+          type: string
+        unidades:
+          type: string
+        valor:
+          $ref: './comunes.yaml#/components/schemas/DineroNoNegativo'

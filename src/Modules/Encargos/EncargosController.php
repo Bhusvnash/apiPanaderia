@@ -59,7 +59,7 @@ final class EncargosController
         $servicio = Contenedor::get(EncargosService::class);
         $usuario  = $request->usuario();
         $id       = (int) $request->param('id');
-        $venta    = $servicio->reclamar($id, $request->json(), (int) $usuario['id'], $usuario);
+        $venta    = $servicio->reclamar($id, $request->json(), (int) $usuario['id']);
 
         return Respuesta::creado($venta);
     }

@@ -65,7 +65,7 @@ final class StockRepository
      */
     public function listarIngresos(array $filtros, array $pag): array
     {
-        [$where, $params] = $this->construirWhereIngresos($filtros);
+        [$where, $params] = $this->construirWhere($filtros, 'i');
         $sql = "SELECT i.id, i.producto_id, p.nombre AS producto_nombre,
                        i.tipo, i.cantidad, i.costo_unitario, i.proveedor,
                        i.fecha_vencimiento, i.usuario_id, u.nombre_usuario AS usuario_nombre,
@@ -92,7 +92,7 @@ final class StockRepository
     /** @param array<string, mixed> $filtros */
     public function contarIngresos(array $filtros): int
     {
-        [$where, $params] = $this->construirWhereIngresos($filtros);
+        [$where, $params] = $this->construirWhere($filtros, 'i');
         $sql = "SELECT COUNT(*) FROM ingresos_stock i {$where}";
 
         $pdo = Db::conectar();
@@ -195,7 +195,7 @@ final class StockRepository
      */
     public function listarMovimientos(array $filtros, array $pag): array
     {
-        [$where, $params] = $this->construirWhereMovimientos($filtros);
+        [$where, $params] = $this->construirWhere($filtros, 'm');
         $sql = "SELECT m.id, m.producto_id, p.nombre AS producto_nombre,
                        m.tipo, m.cantidad, m.venta_id, m.ingreso_id,
                        m.usuario_id, u.nombre_usuario AS usuario_nombre,
@@ -222,7 +222,7 @@ final class StockRepository
     /** @param array<string, mixed> $filtros */
     public function contarMovimientos(array $filtros): int
     {
-        [$where, $params] = $this->construirWhereMovimientos($filtros);
+        [$where, $params] = $this->construirWhere($filtros, 'm');
         $sql = "SELECT COUNT(*) FROM movimientos_stock m {$where}";
 
         $pdo = Db::conectar();
@@ -265,62 +265,32 @@ final class StockRepository
      * @param array<string, mixed> $filtros
      * @return array{0: string, 1: array<string, mixed>}
      */
-    private function construirWhereIngresos(array $filtros): array
+    private function construirWhere(array $filtros, string $alias): array
     {
+        if (!in_array($alias, ['i', 'm'], true)) {
+            throw new \InvalidArgumentException("Alias de tabla inválido: {$alias}");
+        }
+
         $condiciones = [];
         $params = [];
 
         if (isset($filtros['producto_id'])) {
-            $condiciones[] = 'i.producto_id = :producto_id';
+            $condiciones[] = "{$alias}.producto_id = :producto_id";
             $params[':producto_id'] = (int) $filtros['producto_id'];
         }
 
         if (isset($filtros['tipo'])) {
-            $condiciones[] = 'i.tipo = :tipo';
+            $condiciones[] = "{$alias}.tipo = :tipo";
             $params[':tipo'] = (string) $filtros['tipo'];
         }
 
         if (isset($filtros['desde'])) {
-            $condiciones[] = 'i.creado_en >= :desde';
+            $condiciones[] = "{$alias}.creado_en >= :desde";
             $params[':desde'] = $filtros['desde'] . ' 00:00:00';
         }
 
         if (isset($filtros['hasta'])) {
-            $condiciones[] = 'i.creado_en <= :hasta';
-            $params[':hasta'] = $filtros['hasta'] . ' 23:59:59';
-        }
-
-        $where = $condiciones === [] ? '' : 'WHERE ' . implode(' AND ', $condiciones);
-
-        return [$where, $params];
-    }
-
-    /**
-     * @param array<string, mixed> $filtros
-     * @return array{0: string, 1: array<string, mixed>}
-     */
-    private function construirWhereMovimientos(array $filtros): array
-    {
-        $condiciones = [];
-        $params = [];
-
-        if (isset($filtros['producto_id'])) {
-            $condiciones[] = 'm.producto_id = :producto_id';
-            $params[':producto_id'] = (int) $filtros['producto_id'];
-        }
-
-        if (isset($filtros['tipo'])) {
-            $condiciones[] = 'm.tipo = :tipo';
-            $params[':tipo'] = (string) $filtros['tipo'];
-        }
-
-        if (isset($filtros['desde'])) {
-            $condiciones[] = 'm.creado_en >= :desde';
-            $params[':desde'] = $filtros['desde'] . ' 00:00:00';
-        }
-
-        if (isset($filtros['hasta'])) {
-            $condiciones[] = 'm.creado_en <= :hasta';
+            $condiciones[] = "{$alias}.creado_en <= :hasta";
             $params[':hasta'] = $filtros['hasta'] . ' 23:59:59';
         }
 

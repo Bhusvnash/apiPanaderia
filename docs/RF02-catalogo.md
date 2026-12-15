@@ -24,10 +24,10 @@ Módulo: `src/Modules/Productos`. Reglas: RN-20, RN-21, RN-22, RN-26.
 
 ## RF-02.4 Actualizar producto
 - `PUT /productos/{id}` · administrador y panadero
-- Campos editables: `nombre`, `categoria`, `precio`, `modalidad`, `umbral_alerta`, `activo`, `producto_base_id`. `stock` y `es_preparado` se rechazan (RN-22).
+- Campos editables: `nombre`, `categoria`, `precio`, `modalidad`, `umbral_alerta`, `activo`, `producto_base_id`. `stock`, `es_preparado`, `unidad` y `tipo_control` se rechazan (RN-22).
 - Un cambio de precio no altera ventas ya creadas (RN-14).
 - Aceptación: cambiar el precio de un producto y consultar una venta anterior muestra el precio antiguo.
 
-## RF-02.5 Marcar disponible o agotado (pendiente de decisión)
-- Propuesta: `PATCH /productos/{id}/disponible` con `{ disponible: true|false }` para administrador, empleado y panadero, solo sobre productos con `tipo_control = estado`.
-- Si no se aprueba, solo administrador y panadero pueden hacerlo mediante `PUT` y el empleado no podrá marcar un pastel agotado. Ver `init.md` sección 7, decisión 1.
+## RF-02.5 Marcar disponible o agotado
+- `PATCH /productos/{id}/disponible` · todos los roles (`administrador`, `empleado`, `panadero`).
+- Entrada: `{ "disponible": true | false }`. Solo aplica a productos con `tipo_control = estado`; sobre `tipo_control = stock` devuelve `422 OPERACION_INVALIDA`.

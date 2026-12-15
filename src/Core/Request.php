@@ -73,7 +73,7 @@ final class Request
         }
 
         $cabeceras = self::extraerCabeceras($_SERVER);
-        $cuerpoCrudo = file_get_contents('php://input');
+        $cuerpoCrudo = file_get_contents('php://input', false, null, 0, self::MAX_CUERPO_BYTES + 1);
         if ($cuerpoCrudo === false) {
             $cuerpoCrudo = '';
         }
