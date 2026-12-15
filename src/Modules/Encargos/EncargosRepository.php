@@ -169,13 +169,13 @@ final class EncargosRepository
         }
 
         if (isset($filtros['desde'])) {
-            $condiciones[] = 'DATE(e.entrega_en) >= :desde';
-            $params['desde'] = $filtros['desde'];
+            $condiciones[] = 'e.entrega_en >= :desde';
+            $params['desde'] = $filtros['desde'] . ' 00:00:00';
         }
 
         if (isset($filtros['hasta'])) {
-            $condiciones[] = 'DATE(e.entrega_en) <= :hasta';
-            $params['hasta'] = $filtros['hasta'];
+            $condiciones[] = 'e.entrega_en <= :hasta';
+            $params['hasta'] = $filtros['hasta'] . ' 23:59:59';
         }
 
         $where = $condiciones !== [] ? 'WHERE ' . implode(' AND ', $condiciones) : '';

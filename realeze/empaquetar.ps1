@@ -24,6 +24,9 @@ $exclusiones = @(
     '--exclude=./.env.testing'
     '--exclude=./.env.local'
     '--exclude=./.env.backup'
+    '--exclude=./storage/logs/*'
+    '--exclude=./composer.phar'
+    '--exclude=./composer-setup.php'
     '--exclude=./.phpunit.cache'
     '--exclude=./.phpunit.result.cache'
 )

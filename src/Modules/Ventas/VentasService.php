@@ -63,11 +63,13 @@ final class VentasService
         $itemsEntrada = $this->validarEstructuraItems($datos['items']);
 
         $pagosEntrada = [];
-        if ($mesa === 0) {
-            if (!array_key_exists('pagos', $datos) || !is_array($datos['pagos']) || $datos['pagos'] === []) {
-                throw new HttpError(422, 'PAGO_INCOMPLETO', 'Las ventas para llevar requieren pagos que cubran el total.');
+        if ($mesa === 0 && array_key_exists('pagos', $datos)) {
+            if (!is_array($datos['pagos'])) {
+                throw new HttpError(422, 'PAGO_INVALIDO', 'El campo pagos debe ser una lista.');
             }
-            $pagosEntrada = $this->normalizarPagos($datos['pagos']);
+            if ($datos['pagos'] !== []) {
+                $pagosEntrada = $this->normalizarPagos($datos['pagos']);
+            }
         }
 
         $ids = array_map(static fn(array $item): int => $item['producto_id'], $itemsEntrada);
@@ -111,13 +113,22 @@ final class VentasService
                 if (($producto['tipo_control'] ?? '') === 'stock') {
                     $itemsStock[] = [
                         'producto_id' => $productoId,
-                        'cantidad' => (int) bcadd($cantidadStr, '0', 0),
+                        'cantidad' => (int) explode('.', $cantidadStr)[0],
                     ];
                 }
             }
 
             if ($mesa === 0) {
-                $this->validarSumaPagos($pagosEntrada, $total);
+                if (Dinero::comparar($total, '0.00') === 0) {
+                    if ($pagosEntrada !== []) {
+                        throw new HttpError(422, 'PAGOS_NO_PERMITIDOS', 'Una venta con total cero no admite pagos.');
+                    }
+                } else {
+                    if ($pagosEntrada === []) {
+                        throw new HttpError(422, 'PAGO_INCOMPLETO', 'Las ventas para llevar requieren pagos que cubran el total.');
+                    }
+                    $this->validarSumaPagos($pagosEntrada, $total);
+                }
             }
 
             $repo = $this->repo();
@@ -176,11 +187,15 @@ final class VentasService
     {
         $this->rechazarCamposNoPermitidos($datos, ['pagos']);
 
-        if (!array_key_exists('pagos', $datos) || !is_array($datos['pagos']) || $datos['pagos'] === []) {
-            throw new HttpError(422, 'PAGO_INCOMPLETO', 'Debe enviar al menos un pago.');
+        $pagosEntrada = [];
+        if (array_key_exists('pagos', $datos)) {
+            if (!is_array($datos['pagos'])) {
+                throw new HttpError(422, 'PAGO_INVALIDO', 'El campo pagos debe ser una lista.');
+            }
+            if ($datos['pagos'] !== []) {
+                $pagosEntrada = $this->normalizarPagos($datos['pagos']);
+            }
         }
-
-        $pagosEntrada = $this->normalizarPagos($datos['pagos']);
 
         Db::transaccion(function () use ($ventaId, $pagosEntrada, $usuarioId): void {
             $this->cajas()->cajaAbiertaOFallar(true);
@@ -196,7 +211,16 @@ final class VentasService
             }
 
             $total = Dinero::normalizar((string) $venta['total']);
-            $this->validarSumaPagos($pagosEntrada, $total);
+            if (Dinero::comparar($total, '0.00') === 0) {
+                if ($pagosEntrada !== []) {
+                    throw new HttpError(422, 'PAGOS_NO_PERMITIDOS', 'Una venta con total cero no admite pagos.');
+                }
+            } else {
+                if ($pagosEntrada === []) {
+                    throw new HttpError(422, 'PAGO_INCOMPLETO', 'Debe enviar al menos un pago.');
+                }
+                $this->validarSumaPagos($pagosEntrada, $total);
+            }
 
             foreach ($pagosEntrada as $pago) {
                 $repo->insertarPago(
@@ -281,6 +305,15 @@ final class VentasService
 
         $venta = Db::transaccion(function () use ($ventaId, $motivo, $usuarioId): array {
             $repo = $this->repo();
+            $ventaPrevia = $repo->buscarPorId($ventaId, false);
+            if ($ventaPrevia === null) {
+                throw new HttpError(404, 'NO_ENCONTRADO', 'Venta no encontrada.');
+            }
+
+            if ($ventaPrevia['encargo_id'] !== null) {
+                $this->bloquearEncargo((int) $ventaPrevia['encargo_id']);
+            }
+
             $venta = $repo->buscarPorId($ventaId, true);
             if ($venta === null) {
                 throw new HttpError(404, 'NO_ENCONTRADO', 'Venta no encontrada.');
@@ -548,19 +581,16 @@ final class VentasService
             throw new HttpError(422, 'CANTIDAD_INVALIDA', 'Cantidad inválida.');
         }
 
-        if (bccomp($cantidadNorm, '0.000', 3) <= 0) {
+        if (Dinero::comparar($cantidadNorm, '0.000', 3) <= 0) {
             throw new HttpError(422, 'CANTIDAD_INVALIDA', 'La cantidad debe ser mayor que cero.');
         }
 
-        if ($unidad === 'und') {
-            $entera = bcadd($cantidadNorm, '0', 0);
-            if (bccomp($cantidadNorm, $entera, 3) !== 0) {
-                throw new HttpError(
-                    422,
-                    'CANTIDAD_INVALIDA',
-                    'Los productos por unidad (und) solo admiten cantidades enteras.'
-                );
-            }
+        if ($unidad === 'und' && !str_ends_with($cantidadNorm, '.000')) {
+            throw new HttpError(
+                422,
+                'CANTIDAD_INVALIDA',
+                'Los productos por unidad (und) solo admiten cantidades enteras.'
+            );
         }
 
         return $cantidadNorm;
@@ -718,7 +748,7 @@ final class VentasService
         foreach (['desde', 'hasta'] as $campoFecha) {
             $valor = $request->query($campoFecha);
             if ($valor !== null && $valor !== '') {
-                if (!is_string($valor) || !self::esFechaValida($valor)) {
+                if (!is_string($valor) || !Validador::esFechaValida($valor)) {
                     $errores[$campoFecha] = 'Debe tener formato AAAA-MM-DD válido.';
                 } else {
                     $filtros[$campoFecha] = $valor;
@@ -731,16 +761,6 @@ final class VentasService
         }
 
         return $filtros;
-    }
-
-    private static function esFechaValida(string $fecha): bool
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
-            return false;
-        }
-
-        $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
-        return $dt !== false && $dt->format('Y-m-d') === $fecha;
     }
 
     /**
@@ -831,13 +851,21 @@ final class VentasService
         return Contenedor::get(CajasService::class);
     }
 
-/**
- * Llama a EncargosService::liberarPorAnulacion (RN-37).
- * Se ejecuta directo sin verificación de registro (T5.3).
- */
-private function liberarEncargo(int $encargoId): void
-{
-    $encargos = Contenedor::get(EncargosService::class);
-    $encargos->liberarPorAnulacion($encargoId);
-}
+    private function bloquearEncargo(int $encargoId): void
+    {
+        $encargos = Contenedor::get(EncargosService::class);
+        if (method_exists($encargos, 'bloquearParaAnulacion')) {
+            $encargos->bloquearParaAnulacion($encargoId);
+        }
+    }
+
+    /**
+     * Llama a EncargosService::liberarPorAnulacion (RN-37).
+     * Se ejecuta directo sin verificación de registro (T5.3).
+     */
+    private function liberarEncargo(int $encargoId): void
+    {
+        $encargos = Contenedor::get(EncargosService::class);
+        $encargos->liberarPorAnulacion($encargoId);
+    }
 }

@@ -30,6 +30,11 @@ final class Paginacion
             $porPagina = self::POR_PAGINA_MAXIMO;
         }
 
+        $maxPagina = intdiv(PHP_INT_MAX, $porPagina);
+        if ($pagina > $maxPagina) {
+            $pagina = $maxPagina;
+        }
+
         return [
             'pagina' => $pagina,
             'por_pagina' => $porPagina,

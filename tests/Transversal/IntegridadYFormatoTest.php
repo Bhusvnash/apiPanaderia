@@ -205,7 +205,7 @@ PHP);
             'nombre' => 'Torta Reclamo Transversal',
             'tipo_control' => 'estado',
             'precio' => '50000.00',
-            'modalidad' => 'encargo',
+            'modalidad' => 'ambas',
         ]);
         $token = Api::tokenPara('admin');
         $res = Api::llamar('POST', '/encargos', [

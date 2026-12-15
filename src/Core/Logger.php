@@ -31,22 +31,6 @@ final class Logger
     /**
      * @param array<string, mixed> $contexto
      */
-    public static function info(string $mensaje, array $contexto = []): void
-    {
-        self::escribir('INFO', $mensaje, $contexto);
-    }
-
-    /**
-     * @param array<string, mixed> $contexto
-     */
-    public static function warning(string $mensaje, array $contexto = []): void
-    {
-        self::escribir('WARNING', $mensaje, $contexto);
-    }
-
-    /**
-     * @param array<string, mixed> $contexto
-     */
     public static function error(string $mensaje, array $contexto = []): void
     {
         self::escribir('ERROR', $mensaje, $contexto);

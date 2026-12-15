@@ -77,6 +77,36 @@ final class ProductosRepository
     }
 
     /**
+     * @param array<int, int> $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public function buscarVariosPorIds(array $ids, bool $bloquear = false): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $pdo = Db::conectar();
+        $sql = "SELECT id, nombre, categoria, producto_base_id, precio,
+                       unidad, modalidad, tipo_control, stock,
+                       disponible, es_preparado, umbral_alerta, activo
+                FROM productos
+                WHERE id IN ({$placeholders})
+                ORDER BY id ASC";
+        if ($bloquear) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $pdo->prepare($sql);
+        foreach (array_values($ids) as $indice => $id) {
+            $stmt->bindValue($indice + 1, (int) $id, \PDO::PARAM_INT);
+        }
+        $stmt->execute();
+
+        return $stmt->fetchAll() ?: [];
+    }
+
+    /**
      * Inserta un producto nuevo. Devuelve el id generado.
      *
      * @param array<string, mixed> $datos
@@ -100,9 +130,9 @@ final class ProductosRepository
             'unidad'           => $datos['unidad'],
             'modalidad'        => $datos['modalidad'],
             'tipo_control'     => $datos['tipo_control'],
-            'es_preparado'     => $datos['es_preparado']  ?? 0,
+            'es_preparado'     => (int) ($datos['es_preparado'] ?? 0),
             'umbral_alerta'    => $datos['umbral_alerta'] ?? null,
-            'disponible'       => $datos['disponible']    ?? 1,
+            'disponible'       => (int) ($datos['disponible'] ?? 1),
         ]);
 
         return (int) $pdo->lastInsertId();
@@ -126,7 +156,7 @@ final class ProductosRepository
         foreach ($columnas as $col) {
             if (array_key_exists($col, $datos)) {
                 $sets[]       = "{$col} = :{$col}";
-                $params[$col] = $datos[$col];
+                $params[$col] = $col === 'activo' ? (int) $datos[$col] : $datos[$col];
             }
         }
 

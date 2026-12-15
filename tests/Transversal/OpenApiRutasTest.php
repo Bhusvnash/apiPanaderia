@@ -16,7 +16,6 @@ final class OpenApiRutasTest extends TestCase
 
         $ref = new \ReflectionClass($router);
         $prop = $ref->getProperty('rutas');
-        $prop->setAccessible(true);
 
         /** @var array<int, array{metodo: string, ruta: string}> $rutasRouterRaw */
         $rutasRouterRaw = $prop->getValue($router);

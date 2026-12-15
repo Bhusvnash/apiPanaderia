@@ -106,5 +106,10 @@ final class UtilidadesCoreTest extends TestCase
             'por_pagina' => 20,
             'total' => 134,
         ], $envuelto);
+
+        $reqExtrema = new Request(['pagina' => '99999999999999999', 'por_pagina' => '100']);
+        $pagExtrema = Paginacion::desde($reqExtrema);
+        $this->assertIsInt($pagExtrema['offset']);
+        $this->assertGreaterThan(0, $pagExtrema['offset']);
     }
 }

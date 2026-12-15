@@ -55,4 +55,17 @@ final class DineroTest extends TestCase
         $this->assertSame(-1, Dinero::comparar('99.99', '100.00'));
         $this->assertSame(1, Dinero::comparar('100.01', '100.00'));
     }
+
+    public function test_normaliza_cero_negativo_compara_escala_3_y_rechaza_fuera_de_rango(): void
+    {
+        $this->assertSame('0.00', Dinero::normalizar('-0.00'));
+        $this->assertSame('0.000', Dinero::cantidad('-0.000'));
+        $this->assertSame(0, Dinero::comparar('1.250', '1.25', 3));
+        $this->assertSame(-1, Dinero::comparar('1.249', '1.250', 3));
+        $this->assertSame('0.00', Dinero::multiplicar('0.000', '5000'));
+
+        $this->expectException(HttpError::class);
+        $this->expectExceptionCode(422);
+        Dinero::normalizar('1000000000000');
+    }
 }

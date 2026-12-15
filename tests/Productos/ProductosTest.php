@@ -492,4 +492,24 @@ final class ProductosTest extends TestCase
         $res = Api::llamar('GET', '/productos');
         $this->assertSame(401, $res['status']);
     }
+
+    public function test_put_desactivar_rechazar_vacios_y_filtro_q_invalido(): void
+    {
+        $p = $this->crearProducto(['nombre' => 'Pan Regresión Prod']);
+        $id = $p['body']['data']['id'];
+        $token = Api::tokenPara('admin');
+
+        $resDesactivar = Api::llamar('PUT', "/productos/{$id}", ['activo' => false], $token);
+        $this->assertSame(200, $resDesactivar['status']);
+        $this->assertFalse($resDesactivar['body']['data']['activo']);
+
+        $resVacios = Api::llamar('PUT', "/productos/{$id}", ['nombre' => '   ', 'categoria' => ''], $token);
+        $this->assertSame(422, $resVacios['status']);
+        $this->assertArrayHasKey('nombre', $resVacios['body']['error']['detalles']);
+        $this->assertArrayHasKey('categoria', $resVacios['body']['error']['detalles']);
+
+        $resQArray = Api::llamar('GET', '/productos', [], $token, ['q' => ['pan']]);
+        $this->assertSame(422, $resQArray['status']);
+        $this->assertArrayHasKey('q', $resQArray['body']['error']['detalles']);
+    }
 }

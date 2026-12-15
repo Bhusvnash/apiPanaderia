@@ -585,4 +585,39 @@ final class VentasTest extends TestCase
         $this->assertSame('0.00', $venta2['total']);
         $this->assertSame([], $venta2['pagos']);
     }
+
+    public function test_venta_total_cero_en_mesa_0_y_mesa_1_permite_cerrar_caja(): void
+    {
+        Fixtures::abrirCaja();
+        $gratisId = Fixtures::crearProducto([
+            'nombre' => 'Muestra gratis',
+            'precio' => '0.00',
+            'modalidad' => 'ambas',
+            'tipo_control' => 'estado',
+            'disponible' => 1,
+        ]);
+        $token = Api::tokenPara('empleado');
+
+        $resMesa0 = Api::llamar('POST', '/ventas', [
+            'mesa' => 0,
+            'items' => [['producto_id' => $gratisId, 'cantidad' => 1]],
+        ], $token);
+        $this->assertSame(201, $resMesa0['status']);
+        $this->assertSame('pagada', $resMesa0['body']['data']['estado']);
+        $this->assertSame('0.00', $resMesa0['body']['data']['total']);
+
+        $resMesa1 = Api::llamar('POST', '/ventas', [
+            'mesa' => 1,
+            'items' => [['producto_id' => $gratisId, 'cantidad' => 1]],
+        ], $token);
+        $this->assertSame(201, $resMesa1['status']);
+        $venta1Id = (int) $resMesa1['body']['data']['id'];
+
+        $resPagar = Api::llamar('POST', "/ventas/{$venta1Id}/pagos", ['pagos' => []], $token);
+        $this->assertSame(200, $resPagar['status']);
+        $this->assertSame('pagada', $resPagar['body']['data']['estado']);
+
+        $resCierre = Api::llamar('POST', '/cajas/cerrar', ['efectivo_contado' => 200000], $token);
+        $this->assertSame(200, $resCierre['status']);
+    }
 }

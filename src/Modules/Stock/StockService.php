@@ -47,7 +47,7 @@ final class StockService
             static fn(array $item): int => (int) $item['producto_id'],
             $ordenados
         )));
-        $productos = $this->productos()->obtenerVarios($ids);
+        $productos = $this->productos()->obtenerVarios($ids, true);
         $repo = $this->repo();
 
         foreach ($ordenados as $item) {
@@ -104,7 +104,7 @@ final class StockService
             static fn(array $item): int => (int) $item['producto_id'],
             $ordenados
         )));
-        $productos = $this->productos()->obtenerVarios($ids);
+        $productos = $this->productos()->obtenerVarios($ids, true);
         $repo = $this->repo();
 
         foreach ($ordenados as $item) {
@@ -195,7 +195,7 @@ final class StockService
 
         $fechaVencimiento = $validado['fecha_vencimiento'] ?? null;
         if ($fechaVencimiento !== null) {
-            if (!self::esFechaValida($fechaVencimiento)) {
+            if (!Validador::esFechaValida($fechaVencimiento)) {
                 throw new HttpError(422, 'VALIDACION', 'Datos de entrada inválidos.', [
                     'fecha_vencimiento' => 'Debe tener formato AAAA-MM-DD válido.',
                 ]);
@@ -392,7 +392,7 @@ final class StockService
         foreach (['desde', 'hasta'] as $campoFecha) {
             $valor = $request->query($campoFecha);
             if ($valor !== null && $valor !== '') {
-                if (!is_string($valor) || !self::esFechaValida($valor)) {
+                if (!is_string($valor) || !Validador::esFechaValida($valor)) {
                     $errores[$campoFecha] = 'Debe tener formato AAAA-MM-DD válido.';
                 } else {
                     $filtros[$campoFecha] = $valor;
@@ -405,16 +405,6 @@ final class StockService
         }
 
         return $filtros;
-    }
-
-    private static function esFechaValida(string $fecha): bool
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
-            return false;
-        }
-
-        $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
-        return $dt !== false && $dt->format('Y-m-d') === $fecha;
     }
 
     /**

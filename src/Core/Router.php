@@ -46,7 +46,6 @@ final class Router
             'acceso' => $acceso,
         ];
     }
-
     public function cargarModulos(?string $directorioModulos = null, string $prefijo = '/api'): void
     {
         $base = $directorioModulos ?? dirname(__DIR__) . '/Modules';
